@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Шахматные уроки — дебюты и ловушки</title>
+
+  <!-- ============================================================
+       ВАЖНО: все скрипты и стили — внутри этого файла, внешние
+       библиотеки не нужны. Доска, движок ходов и запасные фигуры
+       написаны прямо здесь, поэтому сайт работает в Telegram и в
+       «Файлах» на iPhone. Единственное, что подгружается из сети —
+       красивые фигуры Lichess (если не загрузились — берутся
+       запасные). Звук хода — файл move.mp3 рядом с index.html.
+       ============================================================ -->
+
+  <style>
+    /* ============================================================
+       ЦВЕТА САЙТА (спокойная тёмная гамма)
+       Чтобы поменять оформление — меняйте значения здесь.
+       --accent — главный цвет кнопок и подсветок (приглушённый зелёный).
+       ============================================================ */
+    :root {
+      --bg: #151613;           /* фон страницы */
+      --side: #11120f;         /* фон левого меню */
+      --panel: #1f201c;        /* фон карточек */
+      --panel-2: #292a25;      /* фон кнопок и вложенных блоков */
+      --text: #e6e4df;         /* основной текст */
+      --muted: #9a9a92;        /* приглушённый текст */
+      --accent: #84a95a;       /* акцент (кнопки) */
+      --accent-hover: #93b86a;
+      --accent-ink: #14200a;   /* цвет текста на зелёной кнопке */
+      --border: #34352f;       /* цвет рамок */
+      --sq-light: #ecd9b8;     /* светлые клетки доски */
+      --sq-dark: #b08a62;      /* тёмные клетки доски */
+    }
+
+    /* ---------- Общие настройки ---------- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    section { scroll-margin-top: 16px; }
+    #lessons { margin-top: 40px; }
+    h2 { font-size: 1.5rem; font-weight: 700; }
+    .sub { color: var(--muted); font-size: .95rem; }
+
+    /* ---------- Кнопки ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--accent); color: var(--accent-ink);
+      border: none; padding: 12px 26px;
+      font-size: 1rem; font-weight: 700; font-family: inherit;
+      border-radius: 10px; cursor: pointer; text-decoration: none;
+      transition: background .15s, transform .1s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(.97); }
+    .btn svg { width: 14px; height: 14px; }
+    /* Серые кнопки под доской */
+    .btn-secondary {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); padding: 11px 8px; font-size: .9rem; font-weight: 600;
+    }
+    .btn-secondary:hover { background: #33342e; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ============================================================
+       КАРКАС СТРАНИЦЫ: слева меню, справа содержимое
+       На телефоне меню уходит вниз экрана (см. «Адаптивность»).
+       ============================================================ */
+    .app { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+
+    /* ---------- Левое меню ---------- */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      background: var(--side); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 28px 16px 24px;
+    }
+    .brand { text-align: center; margin-bottom: 32px; }
+    .brand .logo { width: 56px; height: 56px; margin: 0 auto 10px; display: block; }
+    .brand .name { font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+    .brand .name span { color: var(--accent); display: block; }
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav a {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--muted); text-decoration: none;
+      padding: 11px 14px; border-radius: 8px; font-size: .98rem; font-weight: 500;
+      border-left: 3px solid transparent;
+    }
+    .nav a svg { width: 20px; height: 20px; flex: none; }
+    .nav a:hover { background: rgba(255,255,255,.04); color: var(--text); }
+    .nav a.active { background: rgba(132,169,90,.12); color: var(--text); border-left-color: var(--accent); }
+    .nav a.active svg { color: var(--accent); }
+    .quote { margin-top: auto; text-align: center; color: var(--muted); font-size: .88rem; padding-top: 20px; }
+    .quote::after { content: ""; display: block; width: 36px; height: 2px; background: var(--accent); margin: 12px auto 0; opacity: .6; }
+
+    /* Верхняя полоска с названием — только на телефоне */
+    .m-top { display: none; }
+
+    /* ---------- Основная колонка ---------- */
+    .main { padding: 0 28px 40px; max-width: 1180px; width: 100%; }
+
+    /* ============================================================
+       ШАПКА САЙТА (HERO): название, описание, кнопка
+       ============================================================ */
+    .hero { position: relative; padding: 56px 0 40px; overflow: hidden; min-height: min(80vh, 680px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; margin-bottom: 14px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { max-width: 520px; color: var(--muted); font-size: 1.05rem; margin-bottom: 26px; }
+    /* Слон на фоне шапки. Чтобы сделать его ярче или бледнее — меняйте opacity,
+       чтобы больше или меньше — height. Снизу он плавно растворяется (mask). */
+    .hero > *:not(.deco) { position: relative; z-index: 1; }
+    .hero .deco {
+      position: absolute; right: 3%; top: -6px; height: 430px; width: auto;
+      opacity: .26; pointer-events: none; z-index: 0;
+      -webkit-mask-image: linear-gradient(#000 52%, transparent 96%);
+      mask-image: linear-gradient(#000 52%, transparent 96%);
+    }
+
+    /* ============================================================
+       КАРТОЧКА «БЕСПЛАТНЫЕ УРОКИ»
+       ============================================================ */
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .card-head .ico { width: 34px; height: 34px; color: var(--accent); flex: none; }
+
+    /* Плитки разделов (Ловушки / Дебюты / Гамбиты) */
+    .cat-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .cat-tile {
+      background: none; border: none; cursor: pointer; font-family: inherit;
+      color: var(--muted); text-align: center; padding: 0;
+    }
+    .cat-tile .tile-ico {
+      display: block; height: 76px; border-radius: 10px; padding: 8px;
+      background: linear-gradient(#d9c29b, #bf9f72); border: 2px solid transparent;
+      opacity: .75; transition: opacity .15s, border-color .15s;
+    }
+    .cat-tile .tile-ico svg, .cat-tile .tile-ico img { height: 100%; width: auto; margin: 0 auto; display: block; }
+    .cat-tile .tile-name { display: block; margin-top: 8px; font-weight: 600; font-size: .95rem; }
+    .cat-tile:hover .tile-ico { opacity: 1; }
+    .cat-tile.active { color: var(--text); }
+    .cat-tile.active .tile-ico { opacity: 1; border-color: var(--accent); }
+
+    /* Переключатель «За белых / За чёрных» */
+    .side-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .side-tab {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 8px; border-radius: 8px; cursor: pointer;
+      font-size: .95rem; font-weight: 600; font-family: inherit;
+    }
+    .side-tab:hover { color: var(--text); }
+    .side-tab.active { color: var(--text); border-color: var(--accent); background: rgba(132,169,90,.12); }
+
+    /* Вкладки с уроками */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      font-size: .9rem; font-family: inherit;
+    }
+    .tab:hover { background: #33342e; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+    /* Сетка: слева доска, справа пояснение. На телефоне — друг под другом */
+    .lesson { display: grid; grid-template-columns: minmax(0, 500px) 1fr; gap: 22px; align-items: start; }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+
+    /* Блок пояснений справа */
+    .explain { background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .explain h3 { font-size: 1.2rem; margin-bottom: 4px; }
+    .explain .trap-desc { color: var(--muted); font-size: .93rem; margin-bottom: 16px; }
+    .move-label { color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+    .move-text { font-size: 1.03rem; min-height: 96px; }
+    .progress { margin-top: 12px; color: var(--muted); font-size: .85rem; }
+    .moves-list { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: .92rem; word-spacing: 4px; }
+
+    /* ============================================================
+       ШАХМАТНАЯ ДОСКА (чистый CSS Grid 8×8)
+       ============================================================ */
+    .board {
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
+      width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 6px; overflow: hidden;
+      box-shadow: 0 6px 22px rgba(0,0,0,.45);
+      user-select: none; -webkit-user-select: none;
+    }
+    .sq { position: relative; display: flex; }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark  { background: var(--sq-dark); }
+    .sq.hl::before { content: ""; position: absolute; inset: 0; background: rgba(155,199,0,.42); }   /* последний ход */
+    .sq.chk { background-image: radial-gradient(circle, rgba(220,40,40,.85) 0%, rgba(220,40,40,0) 70%); }  /* шах королю */
+    .pc { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+    .sq .pc { position: absolute; inset: 0; width: 100%; height: 100%; }   /* фигура занимает всю клетку */
+    .sq.moved .pc { animation: pop .22s ease-out; }
+    @keyframes pop { from { transform: scale(.82); } to { transform: scale(1); } }
+    .coord { position: absolute; font-size: clamp(8px, 1.8vw, 11px); font-weight: 700; pointer-events: none; z-index: 2; line-height: 1; }
+    .coord.f { left: 3px; bottom: 2px; }
+    .coord.r { right: 3px; top: 2px; }
+    .sq.light .coord { color: var(--sq-dark); }
+    .sq.dark  .coord { color: var(--sq-light); }
+
+    /* ============================================================
+       ПЛАТНЫЙ КУРС, ВОПРОСЫ И ДОПОЛНИТЕЛЬНЫЕ БЛОКИ
+       ============================================================ */
+    .sec { margin-top: 40px; }
+    .sec > h2 { margin-bottom: 6px; }
+    .sec > .sub { margin-bottom: 18px; }
+
+    /* Преимущества (3 карточки под шапкой) */
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .feat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .feat svg { width: 28px; height: 28px; color: var(--accent); margin-bottom: 10px; }
+    .feat h3 { font-size: 1.05rem; margin-bottom: 4px; }
+    .feat p { color: var(--muted); font-size: .93rem; }
+
+    /* «Как это работает» — три шага */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 8px; }
+    .step { position: relative; background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 22px 20px 20px; }
+    .step .num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(132,169,90,.16); color: var(--accent); font-weight: 800; margin-bottom: 10px; }
+    .step h3 { font-size: 1.02rem; margin-bottom: 4px; }
+    .step p { color: var(--muted); font-size: .92rem; }
+
+    /* «Что внутри» — список всех уроков по разделам (строится скриптом) */
+    .overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .ov-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .ov-card h3 { font-size: 1.05rem; margin-bottom: 10px; }
+    .ov-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: baseline; width: 100%;
+      background: none; border: none; border-top: 1px solid var(--border); color: var(--text);
+      padding: 9px 2px; text-align: left; font-family: inherit; font-size: .93rem; cursor: pointer;
+    }
+    .ov-item:hover { color: var(--accent); }
+    .ov-item em { color: var(--muted); font-style: normal; font-size: .78rem; white-space: nowrap; }
+
+    /* Частые вопросы */
+    .faq details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+    .faq summary { cursor: pointer; padding: 16px 18px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--accent); font-size: 1.3rem; line-height: 1; }
+    .faq details[open] summary::after { content: "–"; }
+    .faq details p { padding: 0 18px 16px; color: var(--muted); }
+
+    /* Платный курс */
+    .course { padding: 32px; }
+    .course-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: center; }
+    .course h2 { margin-bottom: 4px; }
+    .buy { background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 24px; text-align: center; }
+    .buy .btn { width: 100%; }
+    .course ul { list-style: none; margin: 16px 0 6px; }
+    .course li { padding: 6px 0 6px 28px; position: relative; }
+    .course li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+    .price { font-size: 2.2rem; font-weight: 800; margin-bottom: 4px; }
+    .price-note { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+
+    /* ============================================================
+       ПОДВАЛ САЙТА
+       ============================================================ */
+    footer { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; }
+    .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+    footer h4 { color: var(--text); margin-bottom: 6px; }
+    .copyright { margin-top: 18px; text-align: center; font-size: .8rem; }
+
+    /* ============================================================
+       АДАПТИВНОСТЬ
+       Экран уже 1000px: доска и текст идут в столбик.
+       Экран уже 900px: меню слева превращается в нижнюю панель.
+       ============================================================ */
+    @media (max-width: 1000px) {
+      .lesson { grid-template-columns: 1fr; }
+      .features, .steps, .overview { grid-template-columns: 1fr; }
+      .course-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      .app { display: block; }
+      .sidebar {
+        position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 20;
+        flex-direction: row; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        border-right: none; border-top: 1px solid var(--border);
+      }
+      .brand, .quote { display: none; }
+      .nav { flex-direction: row; width: 100%; gap: 4px; }
+      .nav a { flex: 1; flex-direction: column; gap: 2px; font-size: .72rem; padding: 6px 4px; border-left: none; border-radius: 8px; justify-content: center; }
+      .m-top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--side); font-weight: 700; }
+      .m-top svg { width: 28px; height: 28px; }
+      .m-top span { color: var(--accent); }
+      .main { padding: 0 16px 90px; }
+      .hero { padding: 32px 0 26px; min-height: 62vh; }
+      .course { padding: 20px; }
+      .sec { margin-top: 30px; }
+      .hero .deco { height: 300px; right: -4%; opacity: .16; }
+      .card { padding: 16px; }
+      .cat-tile .tile-ico { height: 62px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ============================================================
+         ЛЕВОЕ МЕНЮ (на телефоне — нижняя панель)
+         Три пункта ведут по якорям к блокам страницы:
+         #home — шапка, #lessons — уроки, #course — курс.
+         ============================================================ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="logo" id="logo" viewBox="0 0 45 45"></svg>
+        <div class="name">Шахматные <span>уроки</span></div>
+      </div>
+      <nav class="nav" id="nav">
+        <a href="#home" data-t="home" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Главная</a>
+        <a href="#lessons" data-t="lessons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>Уроки</a>
+        <a href="#course" data-t="course">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l2.7 5.6 6.1.8-4.4 4.2 1.1 6.1L12 16.8 6.5 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>Курс</a>
+        <a href="#faq" data-t="faq">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"/><path d="M12 17h.01"/></svg>Вопросы</a>
+      </nav>
+      <div class="quote">«Думай. Анализируй.<br>Побеждай.»</div>
+    </aside>
+
+    <div>
+      <!-- Верхняя полоска (видна только на телефоне) -->
+      <div class="m-top"><svg id="logo-m" viewBox="0 0 45 45"></svg><div>Шахматные <span>уроки</span></div></div>
+
+      <div class="main">
+
+        <!-- ============================================================
+             ГЛАВНАЯ (#home): шапка, три преимущества, «Как это работает».
+             Кнопка «Начать обучение» ведёт по якорю #lessons к урокам.
+             Тексты можно свободно менять.
+             ============================================================ -->
+        <section id="home">
+          <header class="hero">
+            <svg class="deco" id="deco" viewBox="8 1 29 40" aria-hidden="true"></svg>
+            <h1>Шахматные <span>уроки</span></h1>
+            <p>Учитесь дебютам и ловушкам на интерактивной доске: каждый ход с понятным пояснением, ответы за белых и за чёрных.</p>
+            <a href="#lessons" class="btn">
+              <svg viewBox="0 0 14 14" fill="currentColor"><path d="M2 1l11 6-11 6z"/></svg>Начать обучение</a>
+          </header>
+
+          <!-- Три карточки с преимуществами -->
+          <div class="features">
+            <div class="feat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
+              <h3>Ход за ходом</h3>
+              <p>К каждому ходу — короткое пояснение: зачем он нужен и чем грозит сопернику.</p>
+            </div>
+            <div class="feat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5" fill="currentColor" fill-opacity=".35"/></svg>
+              <h3>За белых и за чёрных</h3>
+              <p>Для каждой стороны свои уроки: как нападать и как грамотно защищаться.</p>
+            </div>
+            <div class="feat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z"/></svg>
+              <h3>Ловушки, дебюты, гамбиты</h3>
+              <p>Три раздела с самыми популярными началами партий — от Детского мата до Ферзевого гамбита.</p>
+            </div>
+          </div>
+
+          <!-- «Как это работает» -->
+          <div class="sec">
+            <h2>Как это работает</h2>
+            <p class="sub">Три простых шага — регистрация не нужна.</p>
+            <div class="steps">
+              <div class="step"><span class="num">1</span><h3>Выберите урок</h3><p>Откройте раздел, выберите сторону — за белых или за чёрных — и нужную тему.</p></div>
+              <div class="step"><span class="num">2</span><h3>Листайте ходы</h3><p>Нажимайте «Следующий ход» и читайте пояснения. На компьютере работают и стрелки ← → на клавиатуре.</p></div>
+              <div class="step"><span class="num">3</span><h3>Повторите сами</h3><p>Разыграйте те же ходы на своей доске или в партии с другом и закрепите дебют.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             БЛОК УРОКОВ
+             1) плитки разделов: Ловушки / Дебюты / Гамбиты,
+             2) переключатель «За белых / За чёрных»,
+             3) вкладки уроков выбранного раздела,
+             4) доска с кнопками и пояснение к текущему ходу.
+             Всё это создаётся скриптом из массива CATEGORIES ниже —
+             здесь ничего менять не нужно.
+             ============================================================ -->
+        <section id="lessons">
+          <div class="card">
+            <div class="card-head">
+              <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z"/></svg>
+              <div>
+                <h2>Бесплатные уроки</h2>
+                <div class="sub">Выберите раздел, сторону и урок — затем листайте ходы.</div>
+              </div>
+            </div>
+
+            <div class="cat-tabs" id="cat-tabs"></div>
+            <div class="side-tabs" id="side-tabs"></div>
+            <div class="tabs" id="tabs"></div>
+
+            <div class="lesson">
+              <!-- Левая часть: доска и кнопки -->
+              <div>
+                <div class="board" id="board"></div>
+                <div class="controls">
+                  <button class="btn btn-secondary" id="btn-back">← Назад</button>
+                  <button class="btn btn-secondary" id="btn-next">Следующий ход →</button>
+                  <button class="btn btn-secondary" id="btn-reset">Сбросить</button>
+                </div>
+              </div>
+
+              <!-- Правая часть: текстовое пояснение -->
+              <div class="explain">
+                <h3 id="trap-title"></h3>
+                <p class="trap-desc" id="trap-desc"></p>
+                <div class="move-label" id="move-label"></div>
+                <p class="move-text" id="move-text"></p>
+                <p class="progress" id="progress"></p>
+                <div class="moves-list" id="moves-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             ЧТО ВНУТРИ: список всех уроков (строится скриптом из CATEGORIES).
+             Нажмите на урок — он откроется на доске.
+             ============================================================ -->
+        <section class="sec" id="inside">
+          <h2>Что внутри бесплатных уроков</h2>
+          <p class="sub">Нажмите на урок — он откроется на доске.</p>
+          <div class="overview" id="overview"></div>
+        </section>
+
+        <!-- ============================================================
+             БЛОК ПЛАТНОГО КУРСА (#course)
+             Меняйте цену, пункты списка <li> и ссылку у кнопки
+             (замените your_telegram на свой ник).
+             ============================================================ -->
+        <section id="course" class="card course sec">
+          <div class="course-grid">
+            <div>
+              <h2>Полный курс для новичков</h2>
+              <div class="sub">Всё, что нужно, чтобы уверенно начать играть в шахматы.</div>
+              <ul>
+                <li>Более 30 видеоуроков по дебютам, тактике и эндшпилю</li>
+                <li>Разбор 20+ популярных ловушек с примерами</li>
+                <li>Интерактивные задачи для закрепления</li>
+                <li>Пожизненный доступ и обновления</li>
+                <li>Поддержка автора в Telegram</li>
+              </ul>
+            </div>
+            <div class="buy">
+              <div class="price">990 ₽</div>
+              <div class="price-note">единоразовый платёж</div>
+              <!-- ЗАМЕНИТЕ ссылку на свою (Telegram, ссылка на оплату и т.п.) -->
+              <a href="https://t.me/your_telegram" class="btn" target="_blank" rel="noopener">Купить курс</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             ЧАСТЫЕ ВОПРОСЫ (#faq)
+             Каждый вопрос — это <details>. Чтобы добавить свой, скопируйте
+             один блок <details>...</details> и поменяйте тексты.
+             ============================================================ -->
+        <section class="sec faq" id="faq">
+          <h2>Частые вопросы</h2>
+          <p class="sub">Коротко о главном.</p>
+          <details>
+            <summary>Бесплатные уроки действительно бесплатные?</summary>
+            <p>Да. Все уроки на этой странице открыты без регистрации и оплаты — листайте их сколько угодно.</p>
+          </details>
+          <details>
+            <summary>Нужно ли уметь играть в шахматы?</summary>
+            <p>Достаточно знать, как ходят фигуры. Уроки рассчитаны на новичков, а каждый ход сопровождается пояснением.</p>
+          </details>
+          <details>
+            <summary>Чем отличаются ловушка, дебют и гамбит?</summary>
+            <p>Дебют — начало партии. Гамбит — дебют, в котором одна сторона жертвует пешку ради быстрого развития и атаки. Ловушка — последовательность ходов, на которую легко попасться, если не заметить угрозу.</p>
+          </details>
+          <details>
+            <summary>Зачем в разделах уроки «за чёрных»?</summary>
+            <p>Чёрные ходят вторыми, и им важно знать, как защищаться от типичных атак. В уроках за чёрных доска повёрнута к вам чёрными фигурами, а ходы записаны с первого хода белых.</p>
+          </details>
+          <details>
+            <summary>Что даёт платный курс?</summary>
+            <p>Подробное описание — в блоке «Полный курс для новичков» выше. По вопросам можно написать автору в Telegram: контакты указаны внизу страницы.</p>
+          </details>
+        </section>
+
+        <!-- ============================================================
+             ПОДВАЛ: место под контакты и реквизиты
+             Впишите свои данные вместо заглушек.
+             ============================================================ -->
+        <footer>
+          <div class="footer-grid">
+            <div>
+              <h4>Контакты</h4>
+              <p>Telegram: @your_telegram</p>
+              <p>Email: example@mail.ru</p>
+            </div>
+            <div>
+              <h4>Реквизиты</h4>
+              <p>ИП / Самозанятый: ФИО</p>
+              <p>ИНН: 000000000000</p>
+            </div>
+          </div>
+          <p class="copyright">© 2026 Шахматные уроки. Все права защищены.</p>
+          <p class="copyright">Фигуры: Colin M.L. Burnett (Wikimedia Commons), лицензия CC BY-SA / GPL.</p>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/*DATA-START*/
+    /* ============================================================
+       ГЛАВНЫЙ МАССИВ С УРОКАМИ — ЗДЕСЬ ВЫ ДОБАВЛЯЕТЕ НОВОЕ
+
+       Структура такая (как матрёшка):
+         CATEGORIES  — список разделов (верхние вкладки)
+           name      — название раздела
+           lessons   — список уроков этого раздела (вторые вкладки)
+             title   — название урока
+             side    — "white" (урок за белых) или "black" (урок за чёрных)
+             desc    — короткое описание
+             intro   — текст до первого хода
+             moves   — ходы ПО ПОРЯДКУ, начиная с хода белых:
+                         san  — ход в стандартной записи (e4, Nf3, Bxf7+, O-O)
+                         text — пояснение, которое покажется после хода
+
+       КАК ДОБАВИТЬ НОВЫЙ УРОК:
+         1. Найдите нужный раздел (например, "Дебюты").
+         2. Скопируйте любой блок урока { title: ..., moves: [...] }.
+         3. Вставьте его после запятой в конце последнего урока раздела.
+         4. Поменяйте название, описания и ходы.
+
+       КАК ДОБАВИТЬ НОВЫЙ РАЗДЕЛ: скопируйте блок раздела
+       { name: "...", lessons: [ ... ] }. Но верхних вкладок на
+       телефоне лучше не больше трёх-четырёх.
+
+       Обозначения фигур: K — король, Q — ферзь, R — ладья, B — слон,
+       N — конь; пешка — без буквы. x — взятие, + — шах, # — мат,
+       O-O — короткая рокировка, O-O-O — длинная.
+       ВАЖНО: ходы должны быть по правилам, иначе доска остановится.
+       Не забывайте запятые между ходами и между блоками!
+       ============================================================ */
+    /* ЗА БЕЛЫХ И ЗА ЧЁРНЫХ:
+       У каждого урока есть поле side. Если side: "white" — урок
+       показывается во вкладке «За белых», если side: "black" — во
+       вкладке «За чёрных» (доска при этом сама поворачивается к вам
+       чёрными фигурами). Ходы всегда записываются с первого хода
+       белых, даже в уроках за чёрных. */
+    const CATEGORIES = [
+
+      /* =====================================================
+         РАЗДЕЛ 1: ЛОВУШКИ
+         ===================================================== */
+      {
+        name: "Ловушки",
+        lessons: [
+
+          /* ---------- Детский мат: ловушка срабатывает ---------- */
+          {
+            title: "Детский мат",
+            side: "white",
+            desc: "Мат в 4 хода: чёрные не заметили угрозу пункту f7.",
+            intro: "Самая быстрая ловушка в шахматах. Смотрите, как чёрные проигрывают за четыре хода, если не защищают пункт f7.",
+            moves: [
+              { san: "e4",    text: "Белые занимают центр и открывают путь ферзю и слону." },
+              { san: "e5",    text: "Чёрные отвечают симметрично — пока всё нормально." },
+              { san: "Qh5",   text: "Ферзь выходит рано. Он целится в пешку f7 — самое слабое место чёрных." },
+              { san: "Nc6",   text: "Чёрные развивают коня, но не замечают угрозу." },
+              { san: "Bc4",   text: "Слон тоже смотрит на f7. Теперь белые угрожают поставить мат." },
+              { san: "Nf6??", text: "Грубая ошибка! Чёрные атакуют ферзя, но забывают про f7." },
+              { san: "Qxf7#", text: "Мат! Ферзь берёт пешку f7 под защитой слона, король не может ни взять его, ни уйти. Запомните: всегда проверяйте пункт f7." }
+            ]
+          },
+
+          /* ---------- Мат Легаля ---------- */
+          {
+            title: "Мат Легаля",
+            side: "white",
+            desc: "Красивая ловушка: белые жертвуют ферзя и ставят мат тремя лёгкими фигурами.",
+            intro: "Классическая ловушка, названная в честь французского мастера Легаля. Чёрные жадничают и берут ферзя — а зря: им ставят мат конём и слоном.",
+            moves: [
+              { san: "e4",     text: "Белые начинают партию, занимая центр." },
+              { san: "e5",     text: "Чёрные отвечают тем же." },
+              { san: "Nf3",    text: "Конь выходит и атакует пешку e5." },
+              { san: "d6",     text: "Чёрные защищают пешку e5 пешкой." },
+              { san: "Bc4",    text: "Слон нацелился на пункт f7." },
+              { san: "h6?",    text: "Потеря времени. Лучше было 3...Nf6 — развивать фигуры." },
+              { san: "Nc3",    text: "Белые спокойно развивают коня. Это приманка." },
+              { san: "Bg4?",   text: "Ошибка! Чёрные связывают коня f3: теперь ферзь белых под боем слона. Сильнее было 4...c5." },
+              { san: "Nxe5!",  text: "Жертва ферзя! Конь берёт пешку e5. Если чёрные возьмут ферзя — получат мат." },
+              { san: "Bxd1??", text: "Грубая ошибка! Чёрные берут ферзя. Кажется, они выиграли его бесплатно…" },
+              { san: "Bxf7+",  text: "Слон бьёт пешку f7 с шахом. Король не может взять слона: его защищает конь e5." },
+              { san: "Ke7",    text: "Король вынужден уйти на e7: другого хода нет." },
+              { san: "Nd5#",   text: "Мат! Конь d5 ставит шах, слон f7 и конь e5 закрывают все поля вокруг короля. Запомните эту картину." }
+            ]
+          },
+
+          /* ---------- Атака Жареной печени ---------- */
+          {
+            title: "Жареная печень",
+            side: "white",
+            desc: "Острая атака в итальянской партии: белые жертвуют коня ради атаки на короля.",
+            intro: "Эта атака (Фегателло, или «Жареная печень») возникает в итальянской партии и известна много веков. Название идёт от итальянского блюда из печени: чёрный король попадает в «сеть», а белые с каждым ходом усиливают атаку. Белые жертвуют фигуру, чтобы вытащить короля в центр.",
+            moves: [
+              { san: "e4",    text: "Белые занимают центр." },
+              { san: "e5",    text: "Чёрные отвечают симметрично." },
+              { san: "Nf3",   text: "Конь развивается и атакует e5." },
+              { san: "Nc6",   text: "Чёрные защищают пешку конём." },
+              { san: "Bc4",   text: "Слон целится в слабый пункт f7." },
+              { san: "Nf6",   text: "Защита двух коней: чёрные контратакуют пешку e4. Этот ход допускает острую атаку." },
+              { san: "Ng5",   text: "Конь атакует f7. Белые угрожают Nxf7 с атакой на ферзя и ладью." },
+              { san: "d5",    text: "Чёрные отвечают в центре. Это принимает вызов!" },
+              { san: "exd5",  text: "Белые берут пешку, открывая линию." },
+              { san: "Nxd5",  text: "Ошибка! Верно было Na5. Теперь начинается атака." },
+              { san: "Nxf7",  text: "Жертва коня! Он атакует ферзя и ладью одновременно." },
+              { san: "Kxf7",  text: "Король берёт коня — выходит на открытое место." },
+              { san: "Qf3+",  text: "Ферзь даёт шах и добавляет к атаке слона." },
+              { san: "Ke6",   text: "Король вынужден идти в центр доски — прямо под удар." },
+              { san: "Nc3",   text: "Белые подводят ещё одну фигуру. Король чёрных в большой опасности." },
+              { san: "Ncb4",  text: "Чёрные угрожают коню, но у белых есть мощные продолжения." },
+              { san: "Qe4",   text: "Ферзь централизуется и защищает коня. У белых сильная атака за фигуру." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Слоновья ловушка ---------- */
+          {
+            title: "Слоновья ловушка",
+            side: "black",
+            desc: "Чёрные «подставляют» пешку d5 и выигрывают фигуру, если белые поведутся.",
+            intro: "Вы играете чёрными. Ловушка в Ферзевом гамбите: белым кажется, что они выигрывают пешку, а на самом деле они теряют фигуру.",
+            moves: [
+              { san: "d4",     text: "Белые начинают с ферзевой пешки." },
+              { san: "d5",     text: "Вы занимаете центр симметрично." },
+              { san: "c4",     text: "Ферзевый гамбит: белые давят на вашу пешку d5." },
+              { san: "e6",     text: "Вы защищаете пешку и открываете дорогу слону f8." },
+              { san: "Nc3",    text: "Белые развивают коня и снова давят на d5." },
+              { san: "Nf6",    text: "Вы развиваете коня." },
+              { san: "Bg5",    text: "Слон связывает вашего коня: за ним стоит ферзь." },
+              { san: "Nbd7",   text: "Спокойный ход, который готовит ловушку. Теперь белым «выгодно» брать пешку." },
+              { san: "cxd5",   text: "Белые берут пешку." },
+              { san: "exd5",   text: "Вы берёте обратно. Пешка d5 снова под ударом — это приманка." },
+              { san: "Nxd5??", text: "Белые жадничают и берут вторую пешку. Это грубая ошибка!" },
+              { san: "Nxd5",   text: "Вы берёте коня. Ваш ферзь теперь под боем слона g5 — но так и задумано." },
+              { san: "Bxd8",   text: "Белые берут ферзя. Кажется, они в большом плюсе…" },
+              { san: "Bb4+",   text: "Шах слоном! Слон смотрит на короля через всю диагональ." },
+              { san: "Qd2",    text: "Белые вынуждены закрыться ферзём." },
+              { san: "Bxd2+",  text: "Вы берёте ферзя белых с шахом." },
+              { san: "Kxd2",   text: "Король берёт слона." },
+              { san: "Kxd8",   text: "Вы забираете слона на d8. Итог: вы выиграли фигуру за пешку. Запомните, как белым не стоит ходить на 6-м ходу." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Шиллинг-гамбит Блэкберна ---------- */
+          {
+            title: "Шиллинг-гамбит Блэкберна",
+            side: "black",
+            desc: "Коварная ловушка за чёрных: жадные белые получают мат на 7-м ходу.",
+            intro: "Вы играете чёрными. Ходом 3...Nd4 вы предлагаете пешку, а если белые возьмут слишком жадно, им будет мат. Против точной игры ловушка не работает, но новички попадаются часто.",
+            moves: [
+              { san: "e4",    text: "Белые занимают центр." },
+              { san: "e5",    text: "Вы отвечаете симметрично." },
+              { san: "Nf3",   text: "Белые атакуют пешку e5." },
+              { san: "Nc6",   text: "Вы защищаете пешку конём." },
+              { san: "Bc4",   text: "Итальянская партия: слон смотрит на f7." },
+              { san: "Nd4",   text: "Ловушка! Конь нападает на коня f3 и предлагает пешку e5." },
+              { san: "Nxe5",  text: "Белые берут пешку. Правильнее было просто Nxd4 или c3." },
+              { san: "Qg5",   text: "Ферзь атакует коня e5 и пешку g2 одновременно." },
+              { san: "Nxf7",  text: "Ошибка: белые атакуют ферзя и ладью, но забывают про g2." },
+              { san: "Qxg2",  text: "Вы берёте пешку g2 и атакуете ладью h1." },
+              { san: "Rf1",   text: "Белые спасают ладью." },
+              { san: "Qxe4+", text: "Шах! Ферзь забирает пешку e4." },
+              { san: "Be2",   text: "Белые закрываются слоном. Но он теперь связан." },
+              { san: "Nf3#",  text: "Мат! Конь с f3 ставит мат, а слон e2 связан ферзём и не может взять коня." }
+            ]
+          }
+        ]
+      },
+
+      /* =====================================================
+         РАЗДЕЛ 2: ДЕБЮТЫ (самые популярные)
+         ===================================================== */
+      {
+        name: "Дебюты",
+        lessons: [
+
+          /* ---------- Итальянская партия ---------- */
+          {
+            title: "Итальянская партия",
+            side: "white",
+            desc: "Спокойный классический дебют: быстрое развитие фигур и борьба за центр.",
+            intro: "Один из старейших и самых понятных дебютов. Отлично подходит новичкам: тут всё просто — развивай фигуры и рокируйся.",
+            moves: [
+              { san: "e4",  text: "Белые занимают центр и освобождают дорогу слону и ферзю." },
+              { san: "e5",  text: "Чёрные отвечают тем же." },
+              { san: "Nf3", text: "Конь развивается и сразу атакует пешку e5." },
+              { san: "Nc6", text: "Чёрные защищают пешку и развивают коня." },
+              { san: "Bc4", text: "Появляется «итальянский» слон: он смотрит на слабый пункт f7." },
+              { san: "Bc5", text: "Чёрные отвечают зеркально — слон занимает активную диагональ." },
+              { san: "c3",  text: "Белые готовят d4, чтобы захватить центр пешками." },
+              { san: "Nf6", text: "Конь развивается и атакует пешку e4." },
+              { san: "d4",  text: "Главный ход! Белые бьют по пешке e5 и по слону c5 одновременно: ради этого и нужен был ход c3. Начинается борьба за центр." }
+            ]
+          },
+
+          /* ---------- Испанская партия ---------- */
+          {
+            title: "Испанская партия",
+            side: "white",
+            desc: "Классика для всех уровней: давление на коня, защищающего центр чёрных.",
+            intro: "Также называется «Рюи Лопес». Любимый дебют многих чемпионов мира. Белые давят на коня c6, который защищает пешку e5.",
+            moves: [
+              { san: "e4",  text: "Белые занимают центр." },
+              { san: "e5",  text: "Чёрные отвечают симметрично." },
+              { san: "Nf3", text: "Конь развивается и атакует пешку e5." },
+              { san: "Nc6", text: "Конь защищает пешку." },
+              { san: "Bb5", text: "Главный ход испанской партии: слон давит на коня c6." },
+              { san: "a6",  text: "Чёрные спрашивают слона: «Ты будешь меня брать или отступишь?»" },
+              { san: "Ba4", text: "Слон отступает, сохраняя давление и не разменивая то, что не надо." },
+              { san: "Nf6", text: "Чёрные развивают коня и атакуют пешку e4." },
+              { san: "O-O", text: "Белые рокируются: король в безопасности, ладья вышла в игру." },
+              { san: "Be7", text: "Чёрные тоже готовятся к рокировке. Игра только начинается!" }
+            ]
+          },
+
+          /* ---------- Шотландская партия ---------- */
+          {
+            title: "Шотландская партия",
+            side: "white",
+            desc: "Прямолинейный дебют за белых: быстро вскрываем центр и получаем активную игру.",
+            intro: "Белые не ждут и сразу бьют в центр пешкой d4. Здесь показан острый вариант Штейница, когда чёрные рано выводят ферзя.",
+            moves: [
+              { san: "e4",    text: "Белые занимают центр." },
+              { san: "e5",    text: "Чёрные отвечают симметрично." },
+              { san: "Nf3",   text: "Конь развивается и атакует пешку e5." },
+              { san: "Nc6",   text: "Чёрные защищают пешку конём." },
+              { san: "d4",    text: "Шотландская партия! Белые сразу вскрывают центр и забирают инициативу." },
+              { san: "exd4",  text: "Чёрные берут пешку." },
+              { san: "Nxd4",  text: "Конь возвращает пешку и встаёт в центр." },
+              { san: "Qh4",   text: "Вариант Штейница: ферзь чёрных нападает на пешку e4 и на коня d4 одновременно." },
+              { san: "Nc3",   text: "Конь защищает пешку e4 и развивается." },
+              { san: "Bb4",   text: "Слон связывает коня c3 и усиливает давление на e4." },
+              { san: "Be2",   text: "Слон выходит и освобождает дорогу для рокировки. Белые спокойно развиваются." },
+              { san: "Bxc3+", text: "Чёрные берут коня и ставят шах." },
+              { san: "bxc3",  text: "Пешка берёт слона. У белых сдвоенные пешки на линии c, зато сильный центр." },
+              { san: "Nxd4",  text: "Чёрные размениваются на d4." },
+              { san: "Qxd4",  text: "Ферзь белых в центре и нападает на пешки g7 и a7. Игра острая, у обеих сторон есть шансы." }
+            ]
+          },
+
+          /* ---------- Лондонская система ---------- */
+          {
+            title: "Лондонская система",
+            side: "white",
+            desc: "Универсальная схема за белых: одни и те же ходы работают почти против любого ответа.",
+            intro: "Лондонская система — любимая схема новичков и сильных игроков: легко запомнить, не нужно учить много вариантов.",
+            moves: [
+              { san: "d4",   text: "Белые начинают с ферзевой пешки и занимают центр." },
+              { san: "d5",   text: "Чёрные отвечают симметрично." },
+              { san: "Nf3",  text: "Конь развивается и следит за центром." },
+              { san: "Nf6",  text: "Чёрные развивают коня." },
+              { san: "Bf4",  text: "Фирменный ход: после него уже получилась Лондонская система! Слон выходит до того, как закроется пешкой e3." },
+              { san: "e6",   text: "Чёрные открывают дорогу слону f8." },
+              { san: "e3",   text: "Пешка e3 поддерживает центр и открывает путь слону f1." },
+              { san: "Bd6",  text: "Чёрные атакуют слона f4." },
+              { san: "Bg3",  text: "Слон отходит, сохраняя активную диагональ. Если его возьмут — белые возьмут обратно пешкой h." },
+              { san: "O-O",  text: "Чёрные рокируются." },
+              { san: "Bd3",  text: "Второй слон смотрит на королевский фланг." },
+              { san: "c5",   text: "Чёрные атакуют центр белых." },
+              { san: "c3",   text: "Пешка укрепляет центр." },
+              { san: "Nc6",  text: "Чёрные развивают коня." },
+              { san: "Nbd2", text: "Второй конь выходит, и схема готова. Дальше — рокировка и игра в центре." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Сицилианская защита ---------- */
+          {
+            title: "Сицилианская защита",
+            side: "black",
+            desc: "Самый популярный ответ чёрных на 1.e4: острая борьба за победу.",
+            intro: "Вы играете чёрными. Вы не копируете ходы белых, а играете на победу. Здесь показан вариант Найдорфа. Белым после 1...c5 лучше всего ходить Nf3 и d4.",
+            moves: [
+              { san: "e4",   text: "Белые начинают с самого популярного хода." },
+              { san: "c5",   text: "Сицилианская защита! Вы боретесь за центр с фланга, пешкой c5." },
+              { san: "Nf3",  text: "Конь развивается и готовит d4." },
+              { san: "d6",   text: "Вы открываете дорогу слону и защищаете центр." },
+              { san: "d4",   text: "Белые вскрывают центр. Сейчас начнётся размен." },
+              { san: "cxd4", text: "Вы берёте пешку: ваша фланговая пешка меняется на центральную белых." },
+              { san: "Nxd4", text: "Конь забирает пешку и встаёт в центр." },
+              { san: "Nf6",  text: "Вы атакуете пешку e4 и развиваете коня." },
+              { san: "Nc3",  text: "Конь защищает пешку e4." },
+              { san: "a6",   text: "Вариант Найдорфа: пешка не пускает фигуры белых на b5. Позиция острая, у обеих сторон есть шансы." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Каро-Канн ---------- */
+          {
+            title: "Каро-Канн",
+            side: "black",
+            desc: "Надёжная защита: прочная структура и никаких быстрых ловушек.",
+            intro: "Вы играете чёрными. Каро-Канн — самый «безопасный» ответ на 1.e4: вы строите крепкую позицию и не боитесь атак.",
+            moves: [
+              { san: "e4",   text: "Белые занимают центр." },
+              { san: "c6",   text: "Защита Каро-Канн: вы готовите ход d5 с надёжной опорой." },
+              { san: "d4",   text: "Белые занимают центр двумя пешками." },
+              { san: "d5",   text: "Вы оспариваете центр. Пешка d5 защищена пешкой c6." },
+              { san: "Nc3",  text: "Конь защищает e4 и развивается." },
+              { san: "dxe4", text: "Вы размениваетесь, освобождая диагональ для слона." },
+              { san: "Nxe4", text: "Белые возвращают пешку конём, он стоит в центре." },
+              { san: "Bf5",  text: "Главная идея Каро-Канн: слон выходит за пешечную цепь, пока не закрылся." },
+              { san: "Ng3",  text: "Конь атакует слона." },
+              { san: "Bg6",  text: "Слон безопасно отступает. У вас очень крепкая позиция." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Французская защита ---------- */
+          {
+            title: "Французская защита",
+            side: "black",
+            desc: "Прочная защита: чёрные закрывают центр и контратакуют пешечными ходами.",
+            intro: "Вы играете чёрными. Французская защита ведёт к закрытой позиции: у вас крепкая цепочка пешек и понятный план.",
+            moves: [
+              { san: "e4",    text: "Белые занимают центр." },
+              { san: "e6",    text: "Французская защита: вы готовите d5." },
+              { san: "d4",    text: "Белые занимают центр двумя пешками." },
+              { san: "d5",    text: "Вы оспариваете центр: пешка d5 бьёт пешку e4." },
+              { san: "Nc3",   text: "Белые защищают пешку e4 конём." },
+              { san: "Nf6",   text: "Вы развиваете коня и снова давите на e4." },
+              { san: "Bg5",   text: "Классический вариант: слон связывает коня f6." },
+              { san: "Be7",   text: "Вы развиваете слона и снимаете связку." },
+              { san: "e5",    text: "Белые прогоняют вашего коня пешкой." },
+              { san: "Nfd7",  text: "Конь отходит на d7 (ходит именно конь f6, а конь b8 остаётся на месте, чтобы позже сыграть Nc6)." },
+              { san: "Bxe7",  text: "Белые меняют слонов." },
+              { san: "Qxe7",  text: "Вы берёте слона ферзём. Позиция равная, дальше вы играете c5 и атакуете центр белых." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Староиндийская защита ---------- */
+          {
+            title: "Староиндийская защита",
+            side: "black",
+            desc: "Ответ на 1.d4: чёрные отдают центр белым, чтобы потом атаковать его.",
+            intro: "Вы играете чёрными. Вы позволяете белым занять центр, а потом разрушаете его. Популярный выбор для атакующих игроков.",
+            moves: [
+              { san: "d4",  text: "Белые начинают с ферзевой пешки." },
+              { san: "Nf6", text: "Вы развиваете коня и контролируете центр, не занимая его." },
+              { san: "c4",  text: "Белые расширяют центр." },
+              { san: "g6",  text: "Вы готовите фианкетто слона на g7." },
+              { san: "Nc3", text: "Белые развивают коня." },
+              { san: "Bg7", text: "Слон занимает длинную диагональ и давит на центр." },
+              { san: "e4",  text: "Белые строят мощный центр из трёх пешек." },
+              { san: "d6",  text: "Вы поддерживаете будущий удар e5." },
+              { san: "Nf3", text: "Белые развивают коня." },
+              { san: "O-O", text: "Вы рокируетесь: король в безопасности." },
+              { san: "Be2", text: "Белые тоже готовятся к рокировке." },
+              { san: "e5",  text: "Ударом e5 вы начинаете борьбу за центр белых. Игра острая." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Славянская защита ---------- */
+          {
+            title: "Славянская защита",
+            side: "black",
+            desc: "Надёжный ответ на ферзевый гамбит: чёрные держат центр и спокойно развиваются.",
+            intro: "Вы играете чёрными. Славянская защита — один из самых надёжных ответов на 1.d4. Идея: защитить пешку d5 пешкой c6 и выпустить слона до того, как он закроется.",
+            moves: [
+              { san: "d4",   text: "Белые начинают с ферзевой пешки." },
+              { san: "d5",   text: "Вы занимаете центр симметрично." },
+              { san: "c4",   text: "Ферзевый гамбит: белые давят на вашу пешку d5." },
+              { san: "c6",   text: "Славянская защита! Пешка c6 надёжно защищает d5." },
+              { san: "Nf3",  text: "Белые развивают коня." },
+              { san: "Nf6",  text: "Вы тоже развиваете коня." },
+              { san: "Nc3",  text: "Белые снова давят на d5." },
+              { san: "dxc4", text: "Вы берёте пешку и освобождаете путь слону c8." },
+              { san: "a4",   text: "Белые не дают вам удержать лишнюю пешку пешкой b5." },
+              { san: "Bf5",  text: "Слон выходит на активную позицию до того, как его закроют. У вас всё хорошо." }
+            ]
+          }
+        ]
+      },
+
+      /* =====================================================
+         РАЗДЕЛ 3: ГАМБИТЫ (самые популярные)
+         Гамбит — дебют, где одна сторона жертвует пешку
+         ради быстрого развития и атаки.
+         ===================================================== */
+      {
+        name: "Гамбиты",
+        lessons: [
+
+          /* ---------- Ферзевый гамбит ---------- */
+          {
+            title: "Ферзевый гамбит",
+            side: "white",
+            desc: "Самый известный гамбит: белые «жертвуют» пешку c4, но вернут её с выгодой.",
+            intro: "Белые предлагают пешку c4, чтобы забрать центр. На самом деле это не настоящая жертва: пешку почти всегда можно вернуть.",
+            moves: [
+              { san: "d4",   text: "Белые начинают с ферзевой пешки." },
+              { san: "d5",   text: "Чёрные отвечают симметрично." },
+              { san: "c4",   text: "Ферзевый гамбит! Пешка c4 атакует пешку d5." },
+              { san: "dxc4", text: "Гамбит принят: чёрные берут пешку." },
+              { san: "e3",   text: "Белые открывают дорогу слону f1 — он вернёт пешку." },
+              { san: "Nf6",  text: "Чёрные развивают коня и следят за центром." },
+              { san: "Bxc4", text: "Слон возвращает пешку и занимает хорошую позицию." },
+              { san: "e6",   text: "Чёрные закрепляют позицию." },
+              { san: "Nf3",  text: "Развитие коня. Белые контролируют центр и готовы рокироваться." },
+              { san: "c5",   text: "Чёрные атакуют центр белых. Равная игра с хорошими шансами у обеих сторон." }
+            ]
+          },
+
+          /* ---------- Королевский гамбит ---------- */
+          {
+            title: "Королевский гамбит",
+            side: "white",
+            desc: "Романтический гамбит: белые жертвуют пешку f4 ради атаки.",
+            intro: "Очень острый и красивый гамбит, которым играли в XIX веке. Белые открывают линию f и идут в атаку на короля.",
+            moves: [
+              { san: "e4",   text: "Белые занимают центр." },
+              { san: "e5",   text: "Чёрные отвечают симметрично." },
+              { san: "f4",   text: "Королевский гамбит! Белые предлагают пешку ради быстрой атаки." },
+              { san: "exf4", text: "Чёрные принимают жертву и берут пешку." },
+              { san: "Nf3",  text: "Конь развивается и мешает ферзю чёрных выйти на h4 с шахом." },
+              { san: "g5",   text: "Чёрные пытаются удержать лишнюю пешку." },
+              { san: "h4",   text: "Белые атакуют пешку g5 и вскрывают линию h." },
+              { san: "g4",   text: "Пешка идёт вперёд и бьёт коня." },
+              { san: "Ne5",  text: "Конь прыгает в центр. Начинается обоюдоострая борьба." },
+              { san: "Nf6",  text: "Чёрные развивают коня. Позиция очень острая — такие партии любят атакующие игроки." }
+            ]
+          },
+
+          /* ---------- Гамбит Эванса ---------- */
+          {
+            title: "Гамбит Эванса",
+            side: "white",
+            desc: "Агрессивный вариант итальянской партии: пешка b4 за быстрый центр.",
+            intro: "Белые жертвуют пешку b4, чтобы получить мощный пешечный центр и открытые линии для атаки.",
+            moves: [
+              { san: "e4",   text: "Белые занимают центр." },
+              { san: "e5",   text: "Чёрные отвечают тем же." },
+              { san: "Nf3",  text: "Конь развивается и атакует e5." },
+              { san: "Nc6",  text: "Конь защищает пешку." },
+              { san: "Bc4",  text: "Итальянский слон смотрит на f7." },
+              { san: "Bc5",  text: "Чёрные отвечают зеркально." },
+              { san: "b4",   text: "Гамбит Эванса! Пешка b4 атакует слона." },
+              { san: "Bxb4", text: "Чёрные принимают жертву и берут пешку." },
+              { san: "c3",   text: "Пешка атакует слона и готовит d4." },
+              { san: "Ba5",  text: "Слон отступает на безопасное поле." },
+              { san: "d4",   text: "Белые строят мощный центр и открывают линии." },
+              { san: "exd4", text: "Чёрные берут пешку, но отстают в развитии." },
+              { san: "O-O",  text: "Белые рокируются и получают инициативу. Пешка отдана, но фигуры активнее." }
+            ]
+          },
+
+          /* ---------- Датский гамбит ---------- */
+          {
+            title: "Датский гамбит",
+            side: "white",
+            desc: "Белые жертвуют две пешки за мощное развитие и атаку на короля.",
+            intro: "Очень азартный гамбит: белые отдают сразу две пешки, чтобы получить двух слонов, направленных на короля.",
+            moves: [
+              { san: "e4",   text: "Белые занимают центр." },
+              { san: "e5",   text: "Чёрные отвечают симметрично." },
+              { san: "d4",   text: "Белые сразу вскрывают центр." },
+              { san: "exd4", text: "Чёрные берут пешку." },
+              { san: "c3",   text: "Датский гамбит! Белые предлагают вторую пешку." },
+              { san: "dxc3", text: "Чёрные берут вторую пешку. Теперь у них лишних две." },
+              { san: "Bc4",  text: "Слон давит на f7 — в атаку!" },
+              { san: "cxb2", text: "Чёрные берут ещё пешку — уже на b2 — и угрожают слону c1." },
+              { san: "Bxb2", text: "Слон возвращается и смотрит на длинную диагональ. Белые отдали две пешки, но два слона целятся в короля — сильная атака!" }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Латвийский гамбит ---------- */
+          {
+            title: "Латвийский гамбит",
+            side: "black",
+            desc: "Рискованный контргамбит чёрных: пешка f5 за быструю атаку.",
+            intro: "Вы играете чёрными. Латвийский гамбит — очень острый ответ на 1.e4 e5 2.Nf3. Белым лучше всего просто забрать пешку на e5 и спокойно развиваться.",
+            moves: [
+              { san: "e4",   text: "Белые занимают центр." },
+              { san: "e5",   text: "Вы отвечаете симметрично." },
+              { san: "Nf3",  text: "Белые атакуют пешку e5." },
+              { san: "f5",   text: "Латвийский гамбит! Вы жертвуете пешку ради атаки." },
+              { san: "Nxe5", text: "Белые берут пешку и атакуют вашу пешку f7." },
+              { san: "Qf6",  text: "Вы нападаете на коня ферзём и готовите давление." },
+              { san: "d4",   text: "Белые защищают коня пешкой." },
+              { san: "d6",   text: "Вы прогоняете коня." },
+              { san: "Nc4",  text: "Конь отступает на надёжное поле." },
+              { san: "fxe4", text: "Вы берёте пешку e4 и вскрываете линию f." },
+              { san: "Nc3",  text: "Белые развивают коня и атакуют пешку e4." },
+              { san: "Qg6",  text: "Ферзь уходит с f6 и сохраняет давление. Позиция острая, но белым стоит внимательно играть." }
+            ]
+          },
+
+          /* ---------- ЗА ЧЁРНЫХ: Гамбит Альбина ---------- */
+          {
+            title: "Контргамбит Альбина",
+            side: "black",
+            desc: "Чёрные отвечают на ферзевый гамбит пешкой e5 и получают сильную пешку d4.",
+            intro: "Вы играете чёрными. Контргамбит Альбина — острый ответ на ферзевый гамбит. Вы жертвуете пешку ради сильной пешки на d4 и быстрого развития.",
+            moves: [
+              { san: "d4",   text: "Белые начинают с ферзевой пешки." },
+              { san: "d5",   text: "Вы занимаете центр симметрично." },
+              { san: "c4",   text: "Ферзевый гамбит." },
+              { san: "e5",   text: "Контргамбит Альбина! Вы нападаете на пешку d4." },
+              { san: "dxe5", text: "Белые принимают гамбит." },
+              { san: "d4",   text: "Ваша пешка d4 стесняет белых и мешает им развиваться." },
+              { san: "Nf3",  text: "Белые развивают коня." },
+              { san: "Nc6",  text: "Конь нападает на пешку e5." },
+              { san: "g3",   text: "Белые готовят слона на g2, чтобы защитить пешку e5." },
+              { san: "Be6",  text: "Слон выходит и защищает вашу пешку d4." },
+              { san: "Nbd2", text: "Белые развивают второго коня." },
+              { san: "Qd7",  text: "Ферзь готовит длинную рокировку." },
+              { san: "Bg2",  text: "Белые развивают слона." },
+              { san: "Nge7", text: "Вы развиваете коня. Позиция острая, у вас хорошая компенсация за пешку." }
+            ]
+          }
+        ]
+      }
+
+      /* КОНЕЦ СПИСКА РАЗДЕЛОВ. Чтобы добавить новый раздел, поставьте
+         запятую после последней закрывающей скобки } выше. */
+    ];
+
+
+/*DATA-END*/
+
+/*ENGINE-START*/
+    /* ============================================================
+       ДВИЖОК ХОДОВ (без chess.js)
+       Он знает, как ходят фигуры, и умеет читать запись ходов
+       вроде "Nf3", "exd4", "O-O", "Qxf7#". Менять ничего не нужно.
+       Клетки нумеруются 0..63: a1 = 0, h1 = 7, a8 = 56, h8 = 63.
+       ============================================================ */
+    const FILES = "abcdefgh";
+    const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+    const KG = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+    const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
+    const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
+
+    function onBoard(f, r) { return f >= 0 && f < 8 && r >= 0 && r < 8; }
+    function sqIdx(name) { return (name.charCodeAt(1) - 49) * 8 + (name.charCodeAt(0) - 97); }
+
+    // Начальная позиция
+    function startState() {
+      const b = new Array(64).fill(null);
+      const back = ["R","N","B","Q","K","B","N","R"];
+      for (let f = 0; f < 8; f++) {
+        b[f] = "w" + back[f];  b[8 + f] = "wP";
+        b[48 + f] = "bP";      b[56 + f] = "b" + back[f];
+      }
+      return { b, turn: "w", castle: { wK: true, wQ: true, bK: true, bQ: true }, ep: -1, last: null };
+    }
+
+    // Бьёт ли сторона `by` ("w" или "b") клетку sq?
+    function isAttacked(b, sq, by) {
+      const f = sq % 8, r = Math.floor(sq / 8);
+      const pr = by === "w" ? r - 1 : r + 1;
+      for (const df of [-1, 1]) if (onBoard(f + df, pr) && b[pr * 8 + f + df] === by + "P") return true;
+      for (const [df, dr] of KN) if (onBoard(f + df, r + dr) && b[(r + dr) * 8 + f + df] === by + "N") return true;
+      for (const [df, dr] of KG) if (onBoard(f + df, r + dr) && b[(r + dr) * 8 + f + df] === by + "K") return true;
+      for (const [df, dr] of DIAG) {
+        let x = f + df, y = r + dr;
+        while (onBoard(x, y)) { const p = b[y * 8 + x]; if (p) { if (p === by + "B" || p === by + "Q") return true; break; } x += df; y += dr; }
+      }
+      for (const [df, dr] of ORTH) {
+        let x = f + df, y = r + dr;
+        while (onBoard(x, y)) { const p = b[y * 8 + x]; if (p) { if (p === by + "R" || p === by + "Q") return true; break; } x += df; y += dr; }
+      }
+      return false;
+    }
+
+    // Все ходы фигуры с клетки `from` (пока без проверки, что король остаётся под защитой)
+    function pseudoMoves(st, from) {
+      const b = st.b, p = b[from], col = p[0], t = p[1];
+      const f = from % 8, r = Math.floor(from / 8), out = [];
+      const enemy = col === "w" ? "b" : "w";
+      const push = (to, extra) => out.push(Object.assign({ from, to }, extra || {}));
+
+      if (t === "P") {
+        const dir = col === "w" ? 1 : -1, startR = col === "w" ? 1 : 6, promoR = col === "w" ? 7 : 0;
+        const r1 = r + dir;
+        if (onBoard(f, r1) && !b[r1 * 8 + f]) {
+          push(r1 * 8 + f, { promo: r1 === promoR });
+          if (r === startR && !b[(r + 2 * dir) * 8 + f]) push((r + 2 * dir) * 8 + f, { double: true });
+        }
+        for (const df of [-1, 1]) {
+          const x = f + df; if (!onBoard(x, r1)) continue;
+          const to = r1 * 8 + x, q = b[to];
+          if (q && q[0] === enemy) push(to, { capture: true, promo: r1 === promoR });
+          else if (!q && to === st.ep) push(to, { capture: true, ep: true });
+        }
+      } else if (t === "N" || t === "K") {
+        for (const [df, dr] of (t === "N" ? KN : KG)) {
+          const x = f + df, y = r + dr; if (!onBoard(x, y)) continue;
+          const q = b[y * 8 + x];
+          if (!q || q[0] === enemy) push(y * 8 + x, { capture: !!q });
+        }
+        if (t === "K") {   // рокировка
+          const base = col === "w" ? 0 : 56;
+          if (from === base + 4 && !isAttacked(b, from, enemy)) {
+            if (st.castle[col + "K"] && b[base + 7] === col + "R" && !b[base + 5] && !b[base + 6] &&
+                !isAttacked(b, base + 5, enemy) && !isAttacked(b, base + 6, enemy)) push(base + 6, { castle: "K" });
+            if (st.castle[col + "Q"] && b[base] === col + "R" && !b[base + 1] && !b[base + 2] && !b[base + 3] &&
+                !isAttacked(b, base + 3, enemy) && !isAttacked(b, base + 2, enemy)) push(base + 2, { castle: "Q" });
+          }
+        }
+      } else {            // слон, ладья, ферзь
+        const dirs = t === "B" ? DIAG : t === "R" ? ORTH : DIAG.concat(ORTH);
+        for (const [df, dr] of dirs) {
+          let x = f + df, y = r + dr;
+          while (onBoard(x, y)) {
+            const q = b[y * 8 + x];
+            if (!q) push(y * 8 + x);
+            else { if (q[0] === enemy) push(y * 8 + x, { capture: true }); break; }
+            x += df; y += dr;
+          }
+        }
+      }
+      return out;
+    }
+
+    // Сделать ход и вернуть НОВУЮ позицию (старая не меняется — поэтому «Назад» работает мгновенно)
+    function applyMove(st, m) {
+      const b = st.b.slice(), p = b[m.from], col = p[0];
+      b[m.to] = p; b[m.from] = null;
+      if (m.ep) b[m.to + (col === "w" ? -8 : 8)] = null;
+      if (m.castle) {
+        const base = col === "w" ? 0 : 56;
+        if (m.castle === "K") { b[base + 5] = b[base + 7]; b[base + 7] = null; }
+        else { b[base + 3] = b[base]; b[base] = null; }
+      }
+      if (m.promo) b[m.to] = col + (m.promoTo || "Q");
+      const castle = Object.assign({}, st.castle);
+      if (p[1] === "K") { castle[col + "K"] = false; castle[col + "Q"] = false; }
+      if (m.from === 0 || m.to === 0) castle.wQ = false;
+      if (m.from === 7 || m.to === 7) castle.wK = false;
+      if (m.from === 56 || m.to === 56) castle.bQ = false;
+      if (m.from === 63 || m.to === 63) castle.bK = false;
+      return { b, turn: col === "w" ? "b" : "w", castle, ep: m.double ? (m.from + m.to) / 2 : -1, last: { from: m.from, to: m.to } };
+    }
+
+    function kingSq(b, col) { return b.indexOf(col + "K"); }
+    function inCheck(st) { return isAttacked(st.b, kingSq(st.b, st.turn), st.turn === "w" ? "b" : "w"); }
+
+    // Только настоящие (разрешённые правилами) ходы стороны, которая ходит
+    function legalMoves(st) {
+      const col = st.turn, enemy = col === "w" ? "b" : "w", out = [];
+      for (let i = 0; i < 64; i++) {
+        const p = st.b[i]; if (!p || p[0] !== col) continue;
+        for (const m of pseudoMoves(st, i)) {
+          const ns = applyMove(st, m);
+          if (!isAttacked(ns.b, kingSq(ns.b, col), enemy)) out.push(m);
+        }
+      }
+      return out;
+    }
+
+    // Читаем запись хода (например "Nxe5!" или "Qxf7#") и находим подходящие ходы
+    function candidates(st, san) {
+      const clean = san.replace(/[+#!?]/g, "");
+      const legal = legalMoves(st);
+      if (clean === "O-O" || clean === "O-O-O") return legal.filter(m => m.castle === (clean === "O-O" ? "K" : "Q"));
+      const mt = clean.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?$/);
+      if (!mt) return [];
+      const piece = mt[1] || "P", to = sqIdx(mt[5]);
+      return legal.filter(m => {
+        const p = st.b[m.from];
+        if (p[1] !== piece || m.to !== to) return false;
+        if (mt[2] && m.from % 8 !== mt[2].charCodeAt(0) - 97) return false;
+        if (mt[3] && Math.floor(m.from / 8) !== mt[3].charCodeAt(0) - 49) return false;
+        if (piece === "P" && !!mt[4] !== !!m.capture) return false;
+        return true;
+      });
+    }
+/*ENGINE-END*/
+
+/*UI-START*/
+    /* ============================================================
+       ФИГУРЫ — ВЕКТОРНЫЕ SVG, НАРИСОВАННЫЕ ПРЯМО В КОДЕ
+       Здесь живут формы фигур. body — силуэт, detail — тонкие линии.
+       Цвета (белые/чёрные фигуры) задаёт функция pieceSVG ниже.
+       ============================================================ */
+    const BASE = '<rect x="11" y="35" width="23" height="4" rx="1.6"/>';
+    const ART = {
+      P: { body: '<path d="M20 15h5l.9 7h-6.8z"/><circle cx="22.5" cy="11" r="5"/><path d="M17 22h11l-1.2 3c3.6 2.4 5.4 5.6 5.4 10H12.8c0-4.4 1.8-7.6 5.4-10z"/>' + BASE,
+           detail: '' },
+      R: { body: '<path d="M13 13h4.2v3h3.4v-3h4.8v3h3.4v-3H32v7l-3.2 2.5V31l3.2 2.5V36H13v-2.5L16.2 31V22.5L13 20z"/>' + BASE,
+           detail: '<path d="M16.2 22.5h12.6M16.2 31h12.6"/>' },
+      N: { body: '<path d="M13 35c-.3-6 1.6-10.5 5.4-14l.6-.6c1-1 .8-1.9-.3-2.2l-2 .9c-1.2.6-2.6.1-3.2-1.1l-.4-.8 4.6-5.2.3-2.7 2.5 1.7c.9-1 1.8-2 2.6-3 .8 1.2 1.2 2.4 1.5 3.4C31 11.8 33.6 18.5 33.2 26c-.2 3.4-.7 6-.8 9z"/>' + BASE,
+           detail: '<path d="M25.5 12.5c3.4 2.6 5.4 7.4 5.4 13"/><circle cx="21.2" cy="14.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="18.2" r=".8" fill="currentColor" stroke="none"/>' },
+      B: { body: '<circle cx="22.5" cy="8.3" r="2.6"/><path d="M22.5 10.5c5.6 3.4 7.4 8.6 4.6 12.6 1.2.8 2 2 2 3.4H15.9c0-1.4.8-2.6 2-3.4-2.8-4-1-9.2 4.6-12.6z"/><path d="M17.5 26.5h10c0 4 1.4 5.4 3.7 8.5H13.8c2.3-3.1 3.7-4.5 3.7-8.5z"/>' + BASE,
+           detail: '<path d="M22.5 13v6M19.8 16h5.4"/><path d="M16 26.5h13"/>' },
+      Q: { body: '<path d="M11.5 15L14.2 29 17 13l2.8 15 2.7-16 2.7 16L28 13l2.8 16 2.7-14L32 34c-5 2-14 2-19 0z"/><circle cx="11.5" cy="13" r="2.2"/><circle cx="17" cy="11" r="2.2"/><circle cx="22.5" cy="10" r="2.2"/><circle cx="28" cy="11" r="2.2"/><circle cx="33.5" cy="13" r="2.2"/>' + BASE,
+           detail: '<path d="M14 32.5c5 1.6 12 1.6 17 0"/>' },
+      K: { body: '<path d="M21 3h3v3h3v3h-3v4.5h-3V9h-3V6h3z"/><path d="M22.5 14c5.8 0 9.2 3.8 8.6 8.5-.3 2.2-1.6 3.4-3 4.4 2.6 1.6 4.6 4.6 4.1 8.1H12.8c-.5-3.5 1.5-6.5 4.1-8.1-1.4-1-2.7-2.2-3-4.4-.6-4.7 2.8-8.5 8.6-8.5z"/>' + BASE,
+           detail: '<path d="M16.2 27.5h12.6"/>' }
+    };
+    const _pc = {};
+    function pieceSVG(code) {
+      if (_pc[code]) return _pc[code];
+      const white = code[0] === "w", a = ART[code[1]];
+      const fill = white ? "#f6f1e6" : "#2e2e2c", line = white ? "#1b1b1b" : "#000", det = white ? "#1b1b1b" : "#d9d9d4";
+      // Сначала рисуем толстый контур, потом заливку поверх — получается цельный силуэт
+      _pc[code] = '<svg viewBox="0 0 45 45" class="pc" aria-hidden="true">' +
+        '<g fill="' + line + '" stroke="' + line + '" stroke-width="3" stroke-linejoin="round">' + a.body + '</g>' +
+        '<g fill="' + fill + '">' + a.body + '</g>' +
+        '<g color="' + det + '" fill="none" stroke="' + det + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + a.detail + '</g></svg>';
+      return _pc[code];
+    }
+    // Крупные картинки для логотипа и фона (одноцветные)
+    /* ============================================================
+       ФИГУРЫ КАК НА LICHESS
+       Это набор «cburnett» (стоит на Lichess по умолчанию). Картинки
+       берутся с Wikimedia Commons. Если они не загрузились (нет
+       интернета, Telegram или «Файлы» блокируют ссылки) — сайт
+       автоматически показывает запасные фигуры, нарисованные кодом.
+       ============================================================ */
+    let useLichess = false;
+    function lichessUrl(code) {
+      return "https://commons.wikimedia.org/wiki/Special:FilePath/Chess_" + code[1].toLowerCase() + (code[0] === "w" ? "l" : "d") + "t45.svg";
+    }
+    // Что вставлять в клетку: картинка Lichess или запасной рисунок
+    function pieceHTML(code) {
+      return useLichess ? '<img class="pc" draggable="false" alt="" src="' + lichessUrl(code) + '">' : pieceSVG(code);
+    }
+    // Проверяем в фоне, грузятся ли фигуры Lichess; если да — переключаемся на них
+    function probeLichess() {
+      try {
+        const img = new Image();
+        img.onload = () => { useLichess = true; buildCatTabs(); drawBoard(); };
+        img.src = lichessUrl("wK");
+      } catch (e) {}
+    }
+
+    function fillSvg(id, code) { const el = document.getElementById(id); if (el) el.innerHTML = pieceSVG(code).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, ""); }
+
+    /* ============================================================
+       ЛОГИКА СТРАНИЦЫ (обычно менять ничего не нужно)
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+    const CAT_ICONS = ["bN", "bP", "bQ", "bR", "bB", "bK"];   // фигуры на плитках разделов
+
+    let catIdx = 0;        // номер выбранного раздела в CATEGORIES
+    let side = "white";    // выбранная сторона: "white" или "black"
+    let current = 0;       // номер выбранного урока
+    let step = 0;          // сколько ходов уже сыграно
+    let states = [];       // позиции после каждого хода (states[0] — начальная)
+    let lessonError = -1;  // номер хода с ошибкой в записи (если есть)
+
+    function lessonsOfSide() { return CATEGORIES[catIdx].lessons.filter(l => l.side === side); }
+    function lesson() { return lessonsOfSide()[current]; }
+
+    // ---------- Звук хода ----------
+    // Файл move.mp3 должен лежать РЯДОМ с index.html (в одной папке).
+    // Если файла нет — сайт просто работает без звука.
+    const moveSound = new Audio('move.mp3');
+    function playMove() {
+      try {
+        moveSound.currentTime = 0;
+        const pr = moveSound.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (e) {}
+    }
+
+    // ---------- «Что внутри»: список всех уроков, клик открывает урок на доске ----------
+    function openLesson(ci, sd, title) {
+      catIdx = ci; side = sd;
+      buildCatTabs(); buildSideTabs();
+      selectLesson(Math.max(0, lessonsOfSide().findIndex(l => l.title === title)));
+      $("lessons").scrollIntoView({ behavior: "smooth" });
+    }
+    function buildOverview() {
+      const box = $("overview"); box.innerHTML = "";
+      CATEGORIES.forEach((cat, ci) => {
+        const card = document.createElement("div"); card.className = "ov-card";
+        const h = document.createElement("h3"); h.textContent = cat.name + " · " + cat.lessons.length; card.appendChild(h);
+        cat.lessons.forEach(l => {
+          const b = document.createElement("button"); b.className = "ov-item";
+          b.innerHTML = "<span></span><em></em>";
+          b.children[0].textContent = l.title;
+          b.children[1].textContent = l.side === "white" ? "за белых" : "за чёрных";
+          b.onclick = () => openLesson(ci, l.side, l.title);
+          card.appendChild(b);
+        });
+        box.appendChild(card);
+      });
+    }
+
+    // ---------- Вкладки ----------
+    function buildCatTabs() {
+      const box = $("cat-tabs"); box.innerHTML = "";
+      CATEGORIES.forEach((cat, i) => {
+        const b = document.createElement("button");
+        b.className = "cat-tile" + (i === catIdx ? " active" : "");
+        b.innerHTML = '<span class="tile-ico">' + pieceHTML(CAT_ICONS[i] || "bP") + '</span><span class="tile-name"></span>';
+        b.querySelector(".tile-name").textContent = cat.name;
+        b.onclick = () => { catIdx = i; buildCatTabs(); selectLesson(0); };
+        box.appendChild(b);
+      });
+    }
+    function buildSideTabs() {
+      const box = $("side-tabs"); box.innerHTML = "";
+      [["white", "За белых"], ["black", "За чёрных"]].forEach(([key, label]) => {
+        const b = document.createElement("button");
+        b.className = "side-tab" + (key === side ? " active" : "");
+        b.textContent = label;
+        b.onclick = () => { side = key; buildSideTabs(); selectLesson(0); };
+        box.appendChild(b);
+      });
+    }
+    function buildTabs() {
+      const box = $("tabs"); box.innerHTML = "";
+      lessonsOfSide().forEach((l, i) => {
+        const b = document.createElement("button");
+        b.className = "tab" + (i === current ? " active" : "");
+        b.textContent = l.title;
+        b.onclick = () => selectLesson(i);
+        box.appendChild(b);
+      });
+    }
+
+    // ---------- Выбор урока: заранее считаем все позиции ----------
+    function selectLesson(i) {
+      current = i; step = 0; lessonError = -1;
+      buildTabs();
+      const l = lesson();
+      states = [startState()];
+      if (l) {
+        for (let k = 0; k < l.moves.length; k++) {
+          const c = candidates(states[k], l.moves[k].san);
+          if (!c.length) { lessonError = k; console.error("Неверный ход в массиве:", l.moves[k].san, "(урок:", l.title + ", ход №" + (k + 1) + ")"); break; }
+          states.push(applyMove(states[k], c[0]));
+        }
+      }
+      render();
+    }
+
+    // ---------- Рисуем доску (CSS Grid 8×8) ----------
+    function drawBoard() {
+      const st = states[step], box = $("board"), flip = side === "black";
+      const chk = inCheck(st) ? kingSq(st.b, st.turn) : -1;
+      let html = "";
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const r = flip ? row : 7 - row, f = flip ? 7 - col : col, idx = r * 8 + f;
+          let cls = "sq " + ((r + f) % 2 === 0 ? "dark" : "light");
+          if (st.last && (idx === st.last.from || idx === st.last.to)) cls += " hl";
+          if (st.last && idx === st.last.to) cls += " moved";
+          if (idx === chk) cls += " chk";
+          html += '<div class="' + cls + '">' + (st.b[idx] ? pieceHTML(st.b[idx]) : "") +
+            (row === 7 ? '<span class="coord f">' + FILES[f] + '</span>' : "") +
+            (col === 7 ? '<span class="coord r">' + (r + 1) + '</span>' : "") + '</div>';
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    // ---------- Тексты, счётчик, кнопки ----------
+    function render() {
+      const l = lesson();
+      if (!l) {
+        $("trap-title").textContent = "Скоро здесь появятся уроки";
+        $("trap-desc").textContent = ""; $("move-label").textContent = "";
+        $("move-text").textContent = "В этом разделе пока нет уроков для выбранной стороны.";
+        $("progress").textContent = ""; $("moves-list").textContent = "";
+        $("btn-back").disabled = true; $("btn-next").disabled = true;
+        drawBoard(); return;
+      }
+      $("trap-title").textContent = l.title;
+      $("trap-desc").textContent = l.desc;
+      if (step === 0) {
+        $("move-label").textContent = "Начало";
+        $("move-text").textContent = l.intro;
+      } else {
+        const m = l.moves[step - 1], num = Math.ceil(step / 2);
+        $("move-label").textContent = "Ход " + num + (step % 2 === 1 ? "." : "...") + " " + m.san.replace(/[!?]+$/, "");
+        $("move-text").textContent = m.text;
+      }
+      const playable = lessonError >= 0 ? lessonError : l.moves.length;
+      $("progress").textContent = "Ход " + step + " из " + l.moves.length +
+        (lessonError >= 0 ? " — ошибка в записи хода №" + (lessonError + 1) : "");
+      let list = "";
+      for (let i = 0; i < step; i++) { if (i % 2 === 0) list += (i / 2 + 1) + ". "; list += l.moves[i].san + " "; }
+      $("moves-list").textContent = list;
+      $("btn-back").disabled = step === 0;
+      $("btn-next").disabled = step >= playable;
+      drawBoard();
+    }
+
+    function nextMove() { const l = lesson(); if (!l || step >= states.length - 1) return; step++; playMove(); render(); }
+    function prevMove() { if (step === 0) return; step--; playMove(); render(); }
+    function resetBoard() { step = 0; render(); }
+
+    // ---------- Подсветка пункта меню при прокрутке ----------
+    function initNav() {
+      const links = document.querySelectorAll("#nav a");
+      function setActive(t) { links.forEach(a => a.classList.toggle("active", a.dataset.t === t)); }
+      try {
+        const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { rootMargin: "-35% 0px -55% 0px" });
+        ["home", "lessons", "course", "faq"].forEach(id => { const el = $(id); if (el) io.observe(el); });
+      } catch (e) {}
+    }
+
+    // ---------- Запуск ----------
+    fillSvg("logo", "wN"); fillSvg("logo-m", "wN");
+    // Слон на фоне: тот же силуэт, но с мягким песочным градиентом вместо чёрного контура
+    $("deco").innerHTML =
+      '<defs><linearGradient id="gBishop" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#ead9b0"/><stop offset=".55" stop-color="#b99f6d"/><stop offset="1" stop-color="#6b5736"/>' +
+      '</linearGradient></defs>' +
+      '<g fill="url(#gBishop)">' + ART.B.body + '</g>' +
+      '<g fill="none" stroke="#3a2d1a" stroke-opacity=".55" stroke-width="1" stroke-linecap="round">' + ART.B.detail + '</g>';
+    $("btn-next").onclick = nextMove;
+    $("btn-back").onclick = prevMove;
+    $("btn-reset").onclick = resetBoard;
+    document.addEventListener("keydown", e => { if (e.key === "ArrowRight") nextMove(); else if (e.key === "ArrowLeft") prevMove(); });
+    buildCatTabs(); buildSideTabs(); selectLesson(0); buildOverview(); initNav(); probeLichess();
+/*UI-END*/
+  </script>
+</body>
+</html>
