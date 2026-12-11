@@ -337,6 +337,58 @@
     .tmsg.ok { border-color: var(--accent); color: var(--text); background: rgba(132,169,90,.12); }
     .tmsg.bad { border-color: #b24a4a; color: var(--text); background: rgba(178,74,74,.12); }
     .tbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+    /* Фильтры задач: тема и сложность */
+    .tfilter-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+    .tflabel { flex: none; width: 84px; padding-top: 9px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .tfilter { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .tfilter .tgroup { padding: 8px 14px; font-size: .88rem; }
+    .tfilter .tgroup:hover { border-color: var(--accent); }
+    /* Правая карточка задачи */
+    .tpanel h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .tdot { flex: none; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; }
+    .tdot.w { background: #f6f1e6; border: 2px solid #8a8a84; }
+    .tdot.b { background: #2e2e2c; border: 2px solid #8a8a84; }
+    .tmeta { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+    .tmeta b { color: var(--text); font-weight: 600; }
+    .tmeta .sep { margin: 0 8px; opacity: .6; }
+    .tmeta .rt { opacity: .8; }
+    .tpanel .tmsg { min-height: 3.4em; }
+    .tmsg .no { color: var(--muted); }
+    /* Главная кнопка — «Следующая задача»; «Показать решение» — тихая ссылка */
+    .tnext { width: 100%; padding: 15px 20px; font-size: 1.08rem; box-shadow: 0 4px 16px rgba(132,169,90,.28); }
+    .tnext.pulse { animation: tpulse 1s ease-out 2; }
+    @keyframes tpulse { 0% { box-shadow: 0 0 0 0 rgba(132,169,90,.65); } 100% { box-shadow: 0 0 0 16px rgba(132,169,90,0); } }
+    .trow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .tghost { display: block; margin: 10px auto 0; padding: 6px 10px; background: none; border: none; color: var(--muted); font: inherit; font-size: .84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .tghost:hover { color: var(--text); }
+    .tghost.armed { color: #e0a0a0; }
+    .tghost:disabled { opacity: .4; cursor: not-allowed; }
+    .tstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+    .tstat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: .92rem; color: var(--muted); }
+    .tstat b { color: var(--text); font-size: 1.15rem; margin-left: 2px; }
+    .tstat small { margin-left: 4px; font-size: .78rem; opacity: .8; }
+    .tnote { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .tlabel { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+    .tmoves { font-family: ui-monospace, Menlo, monospace; font-size: .92rem; line-height: 1.75; max-height: 7.4em; overflow-y: auto; word-spacing: 3px; }
+    .tmoves .me { color: var(--text); font-weight: 600; }
+    .tmoves .opp { color: var(--muted); }
+    .tmoves .no { color: var(--muted); opacity: .75; }
+    /* Выбор фигуры при превращении пешки */
+    .tpromo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+    .tpromo[hidden] { display: none; }
+    .tpromo button { width: 46px; height: 46px; padding: 2px; border-radius: 10px; border: 1px solid var(--border); background: var(--sq-light); cursor: pointer; }
+    .tpromo button:hover { border-color: var(--accent); }
+    .tpromo .pc { display: block; width: 100%; height: 100%; }
+    @media (max-width: 600px) {
+      .tfilter-row { flex-direction: column; gap: 6px; }
+      .tflabel { width: auto; padding-top: 0; }
+      .tfilter { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .tfilter .tgroup { flex: none; white-space: nowrap; }
+    }
+    @media (max-width: 900px) {
+      .tnext { padding: 13px 16px; font-size: 1rem; }
+      .tmoves { max-height: 5.6em; }
+    }
     @media (max-width: 600px) { .tgroups { grid-template-columns: 1fr; } }
     @media (max-width: 900px) {
       .app { display: block; }
@@ -516,29 +568,37 @@
         </section>
 
         <!-- ============================================================
-             ЗАДАЧИ (#tasks): мат в 1 ход, вилки, копьё.
-             Сами задачи лежат в TASK_GROUPS (в блоке <script>, выше движка).
+             ЗАДАЧИ (#tasks): тактические задачи из базы Lichess.
+             Файл puzzles.json должен лежать рядом с index.html.
+             Темы, уровни сложности и запасные задачи — в блоке <script> (T_THEMES, T_LEVELS, FALLBACK_PUZZLES).
              ============================================================ -->
         <section class="sec" id="tasks">
           <h2>Задачи</h2>
-          <p class="sub">Выберите тему и найдите лучший ход: нажмите на свою фигуру, затем на клетку, куда идти.</p>
+          <p class="sub">Выберите тему и сложность, затем найдите лучший ход: нажмите на свою фигуру, затем на клетку, куда идти.</p>
           <div class="card">
-            <div class="tgroups" id="tgroups"></div>
+            <div class="tfilter-row"><span class="tflabel">Тема</span><div class="tfilter" id="tgroups"></div></div>
+            <div class="tfilter-row"><span class="tflabel">Сложность</span><div class="tfilter" id="tlevels"></div></div>
             <p class="sub" id="tinfo" style="margin-bottom:14px"></p>
-            <div class="tchips" id="tchips"></div>
             <div class="lesson">
               <div class="board tboard" id="tboard"></div>
-              <div class="explain">
+              <div class="explain tpanel">
                 <h3 id="t-goal"></h3>
+                <div class="tmeta" id="t-meta"></div>
                 <div class="tmsg" id="t-msg"></div>
-                <div class="tbtns">
-                  <button class="btn" id="t-hint">Подсказка</button>
-                  <button class="btn" id="t-show">Показать решение</button>
-                  <button class="btn" id="t-reset">Заново</button>
-                  <button class="btn" id="t-random">Случайная</button>
-                  <button class="btn" id="t-new">Новая задача</button>
-                  <button class="btn" id="t-prev">Предыдущая</button>
-                  <button class="btn" id="t-next">Следующая</button>
+                <div class="tpromo" id="t-promo" hidden></div>
+                <button class="btn tnext" id="t-next">Следующая задача →</button>
+                <div class="trow2">
+                  <button class="btn btn-secondary" id="t-hint">Подсказка</button>
+                  <button class="btn btn-secondary" id="t-reset">Заново</button>
+                </div>
+                <button class="tghost" id="t-show">Показать решение</button>
+                <div class="tstats">
+                  <div class="tstat">Решено: <b id="t-solved">0</b></div>
+                  <div class="tstat">Серия: <b id="t-streak">0</b> <small id="t-best"></small></div>
+                </div>
+                <div class="tnote">
+                  <div class="tlabel">Ходы</div>
+                  <div class="tmoves" id="t-moves"></div>
                 </div>
               </div>
             </div>
@@ -1428,77 +1488,75 @@
 
     /* ============================================================
        ЗАДАЧИ  (вкладка «Задачи» в левом меню)
-       Как добавить свою задачу — скопируйте блок { ... } и поправьте:
-         fen      — позиция в записи FEN (её можно скопировать с lichess.org:
-                    «Анализ» → меню под доской → «FEN»). Чей ход — видно в FEN: w = белые, b = чёрные.
-         goal     — что нужно сделать (короткая фраза над доской)
-         solution — список правильных ходов в записи как в уроках: ["Rd8#"]
-                    (если верных ходов несколько — перечислите все через запятую)
-         hint     — подсказка (появится по кнопке «Подсказка»)
-         explain  — объяснение, которое покажется после верного ответа
-       Новую группу задач добавляйте так же: { name, info, tasks: [ ... ] }.
+       Задачи берутся из файла puzzles.json (база Lichess), он должен лежать
+       РЯДОМ с index.html. Формат каждой задачи в файле:
+         i — id задачи
+         f — позиция в записи FEN ДО первого хода
+         m — ходы через пробел (e2e4 — «откуда» и «куда»)
+         r — рейтинг задачи (чем больше, тем сложнее)
+         t — темы через пробел (mateIn1, fork, pin ...)
+       Первый ход m[0] делает СОПЕРНИК — доска сыграет его сама, а вы решаете
+       задачу, начиная со второго хода m[1], за противоположную сторону.
+
+       Если файл не загрузился (например, страница открыта просто двойным кликом
+       из папки, а не через сайт), показываются встроенные задачи FALLBACK_PUZZLES.
+       Они устроены проще: поле d: 1 значит «первого хода соперника нет,
+       решать нужно с самого первого хода».
        ============================================================ */
-    const TASK_GROUPS = [
-      {
-        name: "Мат в 1 ход", gen: "mate",
-        info: "Найдите ход, после которого у короля нет ни хода, ни защиты.",
-        tasks: [
-          { fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", goal: "Белые ходят и ставят мат в 1 ход",
-            solution: ["Rd8#"], hint: "Король спрятан за своими пешками — гляньте на последнюю горизонталь.",
-            explain: "Ладья d8 даёт шах по восьмой горизонтали. Свои пешки f7, g7, h7 не дают королю уйти — это «мат на последней линии»." },
-          { fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", goal: "Белые ходят и ставят мат в 1 ход",
-            solution: ["Qxf7#"], hint: "Слабое место чёрных — пешка f7, её защищает только король.",
-            explain: "Ферзь берёт f7 и защищён слоном c4, поэтому король не может взять его. Это знаменитый «детский мат»." },
-          { fen: "6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1", goal: "Белые ходят и ставят мат в 1 ход",
-            solution: ["Rb8#"], hint: "Одна ладья уже закрыла королю седьмую горизонталь.",
-            explain: "Две ладьи работают «лесенкой»: одна отрезает горизонталь, вторая даёт мат на последней линии." },
-          { fen: "6rk/6pp/8/4N3/8/8/8/6K1 w - - 0 1", goal: "Белые ходят и ставят мат в 1 ход",
-            solution: ["Nf7#"], hint: "Король окружён своими фигурами. Кто может дать шах «из-за угла»?",
-            explain: "Мат в углу конём — «спёртый мат». Король заперт собственной ладьёй и пешками, а конь бьёт через них." },
-          { fen: "6k1/5p1p/7Q/8/8/8/1B3PPP/6K1 w - - 0 1", goal: "Белые ходят и ставят мат в 1 ход",
-            solution: ["Qg7#"], hint: "Слон b2 смотрит на диагональ в сторону короля.",
-            explain: "Ферзь на g7 защищён слоном b2 по длинной диагонали, поэтому король не может его взять." },
-          { fen: "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2", goal: "Чёрные ходят и ставят мат в 1 ход",
-            solution: ["Qh4#"], hint: "Белый король открыт по диагонали h4–e1.",
-            explain: "Мат дураков — самый короткий мат в шахматах. Белые сами открыли диагональ ходами f3 и g4." },
-        ]
-      },
-      {
-        name: "Вилки", gen: "fork",
-        info: "Одна фигура бьёт сразу две — соперник спасёт только одну.",
-        tasks: [
-          { fen: "6k1/8/3n1n2/8/4P3/8/8/6K1 w - - 0 1", goal: "Белые ходят и выигрывают фигуру вилкой",
-            solution: ["e5"], hint: "Даже пешка умеет делать вилку. Куда её двинуть?",
-            explain: "Пешка e5 нападает сразу на двух коней — d6 и f6. Один из них пропадёт." },
-          { fen: "2r3k1/8/8/3N4/8/8/8/6K1 w - - 0 1", goal: "Белые ходят и выигрывают ладью вилкой",
-            solution: ["Ne7+"], hint: "Ищите ход коня с шахом.",
-            explain: "Конь e7 даёт шах королю и одновременно бьёт ладью c8. Король уйдёт — конь возьмёт ладью." },
-          { fen: "q3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", goal: "Белые ходят и выигрывают ферзя вилкой",
-            solution: ["Nc7+"], hint: "Конь прыгает на клетку, которая бьёт и короля, и ферзя.",
-            explain: "Конь c7 бьёт короля e8 и ферзя a8. После ухода короля — Nxa8." },
-          { fen: "3q3k/6pp/8/4N3/8/8/8/6K1 w - - 0 1", goal: "Белые ходят и выигрывают ферзя вилкой",
-            solution: ["Nf7+"], hint: "Клетка f7 бьёт и короля, и ферзя.",
-            explain: "Конь f7 даёт шах и нападает на ферзя d8. Ферзь пропадает." },
-          { fen: "4k3/8/8/b7/8/8/8/3Q2K1 w - - 0 1", goal: "Белые ходят и выигрывают слона вилкой",
-            solution: ["Qh5+", "Qa4+"], hint: "Ферзь может дать шах и заодно напасть на слона. Подойдут два хода.",
-            explain: "Ферзь даёт шах королю e8 и одновременно бьёт слона a5 (с h5 — по горизонтали, с a4 — по вертикали)." },
-        ]
-      },
-      {
-        name: "Копьё (сквозной удар)",
-        info: "Бьём ценную фигуру — она отходит, а за ней остаётся другая, и мы её забираем.",
-        tasks: [
-          { fen: "r7/8/8/k7/8/8/8/1R4K1 w - - 0 1", goal: "Белые ходят и выигрывают ладью",
-            solution: ["Ra1+"], hint: "Дайте шах по вертикали «a» — за королём стоит ладья.",
-            explain: "Король обязан уйти с линии, и ладья a8 остаётся под боем — Rxa8." },
-          { fen: "7q/8/5k2/8/8/4B3/8/6K1 w - - 0 1", goal: "Белые ходят и выигрывают ферзя",
-            solution: ["Bd4+"], hint: "Слон бьёт по диагонали, на которой за королём стоит ферзь.",
-            explain: "Bd4+ — король отходит, а слон забирает ферзя h8." },
-          { fen: "8/2q1k3/8/8/8/8/8/6KR w - - 0 1", goal: "Белые ходят и выигрывают ферзя",
-            solution: ["Rh7+"], hint: "Дайте шах по седьмой горизонтали.",
-            explain: "Rh7+ — король уходит с горизонтали, и ладья берёт ферзя c7." },
-        ]
-      },
+    const PUZZLES_URL = "./puzzles.json";
+
+    // Темы в списке. tags — какие английские теги из puzzles.json входят в тему (null — все задачи).
+    const T_THEMES = [
+      { name: "Все темы", tags: null, info: "Случайные тактические задачи из базы Lichess — всех тем сразу." },
+      { name: "Мат в 1 ход", tags: ["mateIn1"], info: "Найдите ход, после которого у короля нет ни хода, ни защиты." },
+      { name: "Мат в 2 хода", tags: ["mateIn2"], info: "Мат за два хода: сначала точный ход, соперник отвечает — и вы ставите мат." },
+      { name: "Мат в 3 хода", tags: ["mateIn3"], info: "Мат за три хода: ищите шахи и ходы, которые не оставляют королю выбора." },
+      { name: "Вилка / Двойной удар", tags: ["fork"], info: "Одна фигура бьёт сразу две — соперник спасёт только одну." },
+      { name: "Связка", tags: ["pin"], info: "Связанная фигура не может двигаться, иначе пропадёт более ценная. Используйте это." },
+      { name: "Сквозной удар (копьё)", tags: ["skewer"], info: "Бьём ценную фигуру — она отходит, а за ней остаётся другая, и мы её забираем." },
+      { name: "Открытое нападение", tags: ["discoveredAttack"], info: "Уберите свою фигуру с линии — за ней откроется удар другой фигуры." },
+      { name: "Выигрыш фигуры", tags: ["hangingPiece", "trappedPiece"], info: "Найдите ход, который выигрывает фигуру: незащищённую или попавшую в ловушку." }
+    ];
+
+    // Уровни сложности по рейтингу задачи: до 1000 — лёгкая, 1000–1400 — средняя, выше 1400 — сложная
+    const T_LEVELS = [["easy", "Лёгкая"], ["mid", "Средняя"], ["hard", "Сложная"], ["any", "Любая"]];
+    const T_LEVEL_NAME = { easy: "Лёгкая", mid: "Средняя", hard: "Сложная" };
+    function tLevelOf(r) { return !r ? "mid" : r < 1000 ? "easy" : r <= 1400 ? "mid" : "hard"; }
+
+    // Русские названия тегов (порядок = важность: сверху — то, что показываем в первую очередь)
+    const T_TAG_RU = {
+      mateIn1: "Мат в 1 ход", mateIn2: "Мат в 2 хода", mateIn3: "Мат в 3 хода", mateIn4: "Мат в 4 хода", mateIn5: "Мат в 5 ходов",
+      fork: "Вилка", pin: "Связка", skewer: "Сквозной удар", discoveredAttack: "Открытое нападение",
+      discoveredCheck: "Вскрытый шах", doubleCheck: "Двойной шах", hangingPiece: "Выигрыш фигуры", trappedPiece: "Ловушка для фигуры",
+      backRankMate: "Мат на последней линии", smotheredMate: "Спёртый мат", arabianMate: "Арабский мат", anastasiaMate: "Мат Анастасии",
+      bodenMate: "Мат Бодена", doubleBishopMate: "Мат двумя слонами", dovetailMate: "Мат «ласточкин хвост»", hookMate: "Мат крюком",
+      killBoxMate: "Мат в коробке", morphysMate: "Мат Морфи", operaMate: "Мат оперы", pillsburysMate: "Мат Пильсбери",
+      vukovicMate: "Мат Вуковича", swallowstailMate: "Мат «ласточкин хвост»", triangleMate: "Мат треугольником", epauletteMate: "Мат эполетами",
+      blindSwineMate: "Мат двумя ладьями", cornerMate: "Угловой мат",
+      deflection: "Отвлечение", attraction: "Завлечение", clearance: "Освобождение линии", interference: "Перекрытие",
+      xRayAttack: "Рентген", sacrifice: "Жертва", quietMove: "Тихий ход", intermezzo: "Промежуточный ход",
+      capturingDefender: "Уничтожение защитника", promotion: "Превращение пешки", zugzwang: "Цугцванг", defensiveMove: "Защитный ход",
+      attackingF2F7: "Атака на f2/f7", exposedKing: "Открытый король", kingsideAttack: "Атака на королевском фланге",
+      queensideAttack: "Атака на ферзевом фланге", advancedPawn: "Проходная пешка", enPassant: "Взятие на проходе", castling: "Рокировка"
+    };
+    // Короткие подсказки по главной теме задачи (по кнопке «Подсказка»)
+    const T_HINTS = {
+      mate: "Ищите шах, после которого королю некуда уйти и нечем закрыться.",
+      fork: "Найдите ход, после которого одна фигура нападает сразу на две.",
+      pin: "Одна из фигур соперника связана: она не может двигаться, не подставив более ценную. Атакуйте её.",
+      skewer: "Атакуйте ценную фигуру так, чтобы после её ухода вы забрали ту, что стоит за ней.",
+      discoveredAttack: "Уберите свою фигуру с линии — за ней откроется удар другой фигуры.",
+      hangingPiece: "У соперника есть фигура без защиты или в ловушке. Найдите, как её забрать.",
+      other: "Проверьте все шахи, взятия и угрозы: какой из них выигрывает материал или приводит к мату?"
+    };
+
+    // Запасные задачи на случай, если puzzles.json не загрузился
+    const FALLBACK_PUZZLES = [
+      { i: "demo1", d: 1, r: 500, t: "mateIn1 backRankMate", f: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", m: "d1d8" },
+      { i: "demo2", d: 1, r: 550, t: "mateIn1", f: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", m: "h5f7" },
+      { i: "demo3", d: 1, r: 650, t: "mateIn1 smotheredMate", f: "6rk/6pp/8/4N3/8/8/8/6K1 w - - 0 1", m: "e5f7" },
+      { i: "demo4", d: 1, r: 750, t: "fork", f: "q3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", m: "b5c7" },
+      { i: "demo5", d: 1, r: 850, t: "skewer", f: "r7/8/8/k7/8/8/8/1R4K1 w - - 0 1", m: "b1a1" }
     ];
 
 /*DATA-END*/
@@ -1997,144 +2055,199 @@
 
 
 
-    // ---------- ГЕНЕРАТОР НОВЫХ ЗАДАЧ (случайные позиции, проверенные движком) ----------
-    const T_VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+    // ---------- ЗАДАЧИ: логика ----------
     const rnd = n => Math.floor(Math.random() * n);
-    const pick = a => a[rnd(a.length)];
-    function tMaterial(st) { return st.b.reduce((v, p) => p ? v + (p[0] === "w" ? 1 : -1) * T_VAL[p[1]] : v, 0); }
-    // Поиск «выиграть материал» на несколько полуходов (альфа-бета). Оценка — с точки зрения белых.
-    function tSearch(st, d, al, be) {
-      const ms = legalMoves(st);
-      if (!ms.length) return inCheck(st) ? (st.turn === "w" ? -1000 : 1000) : 0;
-      if (d === 0) return tMaterial(st);
-      if (st.turn === "w") { let b = -1e9; for (const m of ms) { b = Math.max(b, tSearch(applyMove(st, m), d - 1, al, be)); al = Math.max(al, b); if (al >= be) break; } return b; }
-      let b = 1e9; for (const m of ms) { b = Math.min(b, tSearch(applyMove(st, m), d - 1, al, be)); be = Math.min(be, b); if (al >= be) break; } return b;
-    }
+
+    let tPuzzles = [];                 // база задач (из puzzles.json или запасная)
+    let tDbNote = "";                  // пояснение, если база не загрузилась
+    let tLoading = true;               // идёт загрузка базы
+    let tThemeIdx = 1, tLevel = "easy";   // выбранные тема и сложность (новичкам — сначала лёгкие)
+    const tSeen = new Set();           // задачи, которые уже показывали (в этой сессии)
+    const tSolvedIds = new Set();      // решённые задачи (в этой сессии)
+    const tTaint = new Set();         // задачи, в которых были ошибки или показали решение (в серию не идут)
+    let tSolvedCount = 0, tStreak = 0, tBest = 0;
+
+    let tCur = null, tMoves = [], tIdx = 0, tHist = [], tStartNum = 1;
+    let tst = null, tPlayer = "w", tFlip = false, tsel = -1, tDone = false, tBusy = false;
+    let tMistakes = 0, tHintStep = 0, tHintSq = [], tFlash = -1, tMoved = -1, tPromoMove = null;
+    let tToken = 0, tBad = 0, tShowArmed = false, tShowTimer = 0;
+
+    function setTMsg(text, kind) { const el = $("t-msg"); el.textContent = text; el.className = "tmsg" + (kind ? " " + kind : ""); }
     function tIsMate(st) { return inCheck(st) && legalMoves(st).length === 0; }
-    // Запись хода в виде SAN (например Nf7+, Qxf7#) — для текста «Показать решение»
-    function tSan(st, m) {
-      const p = st.b[m.from][1], ns = applyMove(st, m);
-      const to = FILES[m.to % 8] + (Math.floor(m.to / 8) + 1), cap = st.b[m.to] || m.ep;
-      let out;
-      if (p === "P") out = (cap ? FILES[m.from % 8] + "x" : "") + to;
-      else {
-        let base = p + (cap ? "x" : "") + to;
-        if (candidates(st, base).length > 1) base = p + FILES[m.from % 8] + (cap ? "x" : "") + to;
-        out = base;
-      }
-      return out + (tIsMate(ns) ? "#" : inCheck(ns) ? "+" : "");
-    }
-    function tEmpty(side) { return { b: new Array(64).fill(null), turn: side, castle: { wK: false, wQ: false, bK: false, bQ: false }, ep: -1, last: null }; }
-    function tFree(st) { let i; do { i = rnd(64); } while (st.b[i]); return i; }
-    function tPlace(st, code) {           // ставим фигуру на случайную свободную клетку (пешки — не на крайние горизонтали)
-      let i; do { i = tFree(st); } while (code[1] === "P" && (i < 8 || i > 55));
-      st.b[i] = code; return i;
-    }
-    const tNear = (a, b) => Math.abs(a % 8 - b % 8) <= 1 && Math.abs(Math.floor(a / 8) - Math.floor(b / 8)) <= 1;
-    function tOther(c) { return c === "w" ? "b" : "w"; }
-    // Мат в 1 ход: случайная позиция, где у стороны «me» ровно один матующий ход
-    function genMate() {
-      const t0 = Date.now();
-      while (Date.now() - t0 < 1500) {
-        const me = Math.random() < 0.75 ? "w" : "b", op = tOther(me), st = tEmpty(me);
-        // король соперника чаще у края — так мат встречается намного чаще
-        let ok, ek;
-        do { ek = rnd(64); const r = Math.floor(ek / 8), f = ek % 8; ok = Math.random() < 0.3 || r === 0 || r === 7 || f === 0 || f === 7; } while (!ok);
-        st.b[ek] = op + "K";
-        let mk; do { mk = tFree(st); } while (tNear(mk, ek)); st.b[mk] = me + "K";
-        const mine = [pick(["Q", "R"]), pick(["Q", "R", "B", "N", "P"])]; if (Math.random() < .5) mine.push(pick(["R", "B", "N", "P"]));
-        mine.forEach(t => tPlace(st, me + t));
-        const theirs = rnd(4); for (let i = 0; i < theirs; i++) tPlace(st, op + pick(["P", "P", "P", "N", "B", "R"]));
-        if (isAttacked(st.b, ek, me)) continue;                       // король соперника не должен стоять под шахом
-        const mates = legalMoves(st).filter(m => tIsMate(applyMove(st, m)));
-        if (mates.length !== 1) continue;
-        const m = mates[0];
-        return { gen: true, st, moves: mates, solText: tSan(st, m), flip: me === "b",
-          goal: (me === "w" ? "Белые" : "Чёрные") + " ходят и ставят мат в 1 ход",
-          hint: "Посмотрите, какие клетки вокруг короля уже закрыты, и ищите шах, от которого некуда деться.",
-          explain: "Мат! Король под шахом, не может уйти и шах нельзя отбить." };
-      }
-      return null;
-    }
-    // Вилка конём: конь прыгает на клетку, откуда бьёт короля и ещё одну ценную фигуру
-    function genFork() {
-      const t0 = Date.now(), J = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
-      const jumps = sq => J.map(([df, dr]) => [sq % 8 + df, Math.floor(sq / 8) + dr]).filter(([f, r]) => f >= 0 && f < 8 && r >= 0 && r < 8).map(([f, r]) => r * 8 + f);
-      while (Date.now() - t0 < 1500) {
-        const me = Math.random() < 0.75 ? "w" : "b", op = tOther(me), st = tEmpty(me);
-        const T = rnd(64), around = jumps(T); if (around.length < 4) continue;
-        const a = pick(around); let c; do { c = pick(around); } while (c === a);
-        st.b[a] = op + "K"; st.b[c] = op + pick(["Q", "R", "R", "Q", "B"]);
-        const from = pick(jumps(T).filter(x => x !== a && x !== c)); if (from === undefined) continue;
-        st.b[from] = me + "N";
-        if (st.b[T]) continue;
-        let mk; do { mk = tFree(st); } while (tNear(mk, a) || mk === T); st.b[mk] = me + "K";
-        const extra = rnd(3); for (let i = 0; i < extra; i++) tPlace(st, (Math.random() < .5 ? me : op) + pick(["P", "P", "N"]));
-        if (isAttacked(st.b, a, me)) continue;                          // король соперника уже под шахом — не годится
-        const sign = me === "w" ? 1 : -1, ms = legalMoves(st), sc = [];
-        for (const m of ms) { const ns = applyMove(st, m); sc.push([sign * (tIsMate(ns) ? 1000 * sign : tSearch(ns, 3, -1e9, 1e9)), m]); }
-        sc.sort((x, y) => y[0] - x[0]);
-        if (sc.length < 2) continue;
-        const best = sc[0], second = sc[1], base = sign * tMaterial(st);
-        if (best[1].from !== from || best[1].to !== T) continue;        // решение — именно прыжок коня на вилку
-        if (best[0] - second[0] < 2 || best[0] - base < 3) continue;     // и он явно лучше остальных, выигрывает минимум фигуру
-        const name = { Q: "ферзя", R: "ладью", B: "слона" }[st.b[c][1]];
-        return { gen: true, st, moves: [best[1]], solText: tSan(st, best[1]), flip: me === "b",
-          goal: (me === "w" ? "Белые" : "Чёрные") + " ходят и выигрывают " + name + " вилкой",
-          hint: "Найдите клетку, с которой конь одновременно даёт шах и нападает на другую фигуру.",
-          explain: "Конь на " + FILES[T % 8] + (Math.floor(T / 8) + 1) + " бьёт короля и " + name + " сразу. Король уйдёт — конь заберёт добычу." };
-      }
-      return null;
+    function tUci(m) {
+      return FILES[m.from % 8] + (Math.floor(m.from / 8) + 1) + FILES[m.to % 8] + (Math.floor(m.to / 8) + 1) + (m.promo ? (m.promoTo || "Q").toLowerCase() : "");
     }
 
-    // ---------- ЗАДАЧИ: логика ----------
-    let tg = 0, ti = 0, tFlip = false, tst = null, tsel = -1, tDone = false, tHintStep = 0, tFlash = -1, tMoved = -1;
-    const tSolved = {};                      // решённые задачи (только пока страница открыта)
-    let tCur = null;
-    const tTask = () => tCur || TASK_GROUPS[tg].tasks[ti];
-    function tSolutionMoves() {              // все верные ходы {from,to}
-      const t = tTask(), out = [];
-      if (t.moves) return t.moves;                     // сгенерированная задача: ходы уже известны
-      t.solution.forEach(san => candidates(tst, san).forEach(m => out.push(m)));
+    // Запись хода в виде SAN (Nf3, exd5, O-O, e8=Q+, Qxf7#) — для списка ходов справа
+    function tSan(st, m) {
+      const p = st.b[m.from][1], ns = applyMove(st, m);
+      const mark = tIsMate(ns) ? "#" : inCheck(ns) ? "+" : "";
+      if (m.castle) return (m.castle === "K" ? "O-O" : "O-O-O") + mark;
+      const to = FILES[m.to % 8] + (Math.floor(m.to / 8) + 1), cap = !!st.b[m.to] || !!m.ep;
+      if (p === "P") return (cap ? FILES[m.from % 8] + "x" : "") + to + (m.promo ? "=" + (m.promoTo || "Q") : "") + mark;
+      const same = legalMoves(st).filter(x => x.to === m.to && x.from !== m.from && st.b[x.from] === st.b[m.from]);
+      let dis = "";
+      if (same.length) {
+        const sameFile = same.some(x => x.from % 8 === m.from % 8), sameRank = same.some(x => Math.floor(x.from / 8) === Math.floor(m.from / 8));
+        dis = !sameFile ? FILES[m.from % 8] : !sameRank ? String(Math.floor(m.from / 8) + 1) : FILES[m.from % 8] + (Math.floor(m.from / 8) + 1);
+      }
+      return p + dis + (cap ? "x" : "") + to + mark;
+    }
+
+    // ---------- Подготовка базы ----------
+    // Приводим задачи к одному виду. Названия полей берём из файла: i, f, m, r, t
+    // (на случай «обычного» формата Lichess — PuzzleId, FEN, Moves, Rating, Themes — тоже понимаем).
+    function tNormalize(raw) {
+      const out = [];
+      (raw || []).forEach(o => {
+        if (!o) return;
+        const f = o.f || o.FEN || o.fen, mv = o.m || o.Moves || o.moves;
+        if (!f || !mv) return;
+        const th = o.t || o.Themes || o.themes || "";
+        const t = Array.isArray(th) ? th.join(" ") : String(th);
+        out.push({
+          i: String(o.i || o.PuzzleId || o.id || ("p" + out.length)), f: String(f),
+          m: Array.isArray(mv) ? mv.join(" ") : String(mv),
+          r: +(o.r || o.Rating || o.rating) || 0, t, tags: t.split(/\s+/).filter(Boolean), d: o.d ? 1 : 0
+        });
+      });
       return out;
     }
-    function setTMsg(text, kind) { const el = $("t-msg"); el.textContent = text; el.className = "tmsg" + (kind ? " " + kind : ""); }
-    function buildTaskGroups() {
-      $("tgroups").innerHTML = TASK_GROUPS.map((g, i) => '<button class="tgroup' + (i === tg ? " active" : "") + '" data-i="' + i + '">' + g.name + '</button>').join("");
-      $("tgroups").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tg = +b.dataset.i; ti = 0; buildTaskGroups(); loadTask(null); });
-      $("tinfo").textContent = TASK_GROUPS[tg].info || "";
+    function tPool(themeIdx, level) {
+      const th = T_THEMES[themeIdx];
+      return tPuzzles.filter(p => (!th.tags || th.tags.some(g => p.tags.indexOf(g) >= 0)) && (level === "any" || tLevelOf(p.r) === level));
     }
-    function buildTaskChips() {
-      $("tchips").innerHTML = TASK_GROUPS[tg].tasks.map((t, i) =>
-        '<button class="tchip' + (i === ti && !tCur ? " active" : "") + (tSolved[tg + "_" + i] ? " done" : "") + '" data-i="' + i + '">' + (i + 1) + '</button>').join("");
-      $("tchips").querySelectorAll(".tchip").forEach(b => b.onclick = () => { ti = +b.dataset.i; loadTask(null); });
+    // Названия тем задачи по-русски: сначала выбранная тема, затем остальные по важности (не больше двух)
+    function tThemeNames(p) {
+      const sel = T_THEMES[tThemeIdx].tags || [];
+      const present = Object.keys(T_TAG_RU).filter(k => p.tags.indexOf(k) >= 0);
+      const list = present.filter(k => sel.indexOf(k) >= 0).concat(present.filter(k => sel.indexOf(k) < 0));
+      const names = [];
+      list.forEach(k => { if (names.indexOf(T_TAG_RU[k]) < 0) names.push(T_TAG_RU[k]); });
+      return names.length ? names.slice(0, 2).join(" · ") : "Тактика";
     }
-    function loadTask(custom) {
-      tCur = custom && custom.gen ? custom : null;        // кнопка «Заново» передаёт событие — его игнорируем
-      const t = tTask();
-      tst = t.st ? { ...t.st, b: t.st.b.slice() } : parseFEN(t.fen);
-      tFlip = t.st ? t.flip : tst.turn === "b"; tsel = -1; tDone = false; tHintStep = 0; tFlash = -1; tMoved = -1;
-      $("t-goal").textContent = t.goal;
-      setTMsg("Ваш ход. Нажмите на фигуру, затем на клетку.", "");
-      buildTaskChips(); drawTaskBoard();
-      $("t-new").style.display = TASK_GROUPS[tg].gen ? "" : "none";
-      $("t-prev").disabled = tg === 0 && ti === 0;
+    function tThemeHint(p) {
+      const key = Object.keys(T_TAG_RU).filter(k => p.tags.indexOf(k) >= 0)[0] || "";
+      const sel = T_THEMES[tThemeIdx].tags || [];
+      const main = sel.filter(k => p.tags.indexOf(k) >= 0)[0] || key;
+      return /^mateIn/.test(main) || /Mate$/.test(main) ? T_HINTS.mate : (T_HINTS[main] || T_HINTS.other);
     }
-    function drawTaskBoard(hintSq) {
+
+    // Выбор следующей задачи: не повторяем текущую, сначала — ещё не показанные, потом — нерешённые
+    function tPickPuzzle() {
+      let note = "", pool = tPool(tThemeIdx, tLevel);
+      if (!pool.length && tLevel !== "any") { pool = tPool(tThemeIdx, "any"); note = "Задач такой сложности в этой теме нет — показана другая сложность."; }
+      if (!pool.length) { pool = tPool(0, "any"); note = "В этой теме задач нет — показана случайная."; }
+      if (!pool.length) return null;
+      const curId = tCur ? tCur.i : "", others = pool.filter(p => p.i !== curId);
+      let c = others.filter(p => !tSeen.has(p.i));
+      if (!c.length) c = others.filter(p => !tSolvedIds.has(p.i));
+      if (!c.length && others.length) { c = others; note = note || "Вы решили все задачи этой подборки — начинаем сначала."; }
+      if (!c.length) c = pool;
+      return { p: c[rnd(c.length)], note };
+    }
+
+    // ---------- Фильтры (темы и сложность) ----------
+    function tBuildFilters() {
+      $("tgroups").innerHTML = T_THEMES.map((g, i) => '<button class="tgroup' + (i === tThemeIdx ? " active" : "") + '" data-i="' + i + '">' + g.name + '</button>').join("");
+      $("tgroups").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tThemeIdx = +b.dataset.i; tBuildFilters(); tNext(); });
+      $("tlevels").innerHTML = T_LEVELS.map(l => '<button class="tgroup' + (l[0] === tLevel ? " active" : "") + '" data-k="' + l[0] + '">' + l[1] + '</button>').join("");
+      $("tlevels").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tLevel = b.dataset.k; tBuildFilters(); tNext(); });
+      $("tinfo").textContent = T_THEMES[tThemeIdx].info + (tDbNote ? " " + tDbNote : "");
+    }
+    function tStatsDraw() {
+      $("t-solved").textContent = tSolvedCount;
+      $("t-streak").textContent = tStreak;
+      $("t-best").textContent = tBest > 0 ? "рекорд " + tBest : "";
+    }
+
+    // ---------- Список ходов (нотация) ----------
+    function tPushHist(m) {                  // вызывать ДО того, как ход применён к tst
+      const col = tst.turn, prev = tHist[tHist.length - 1];
+      const num = !prev ? tStartNum : (col === "w" ? prev.num + 1 : prev.num);
+      tHist.push({ san: tSan(tst, m), col, num, mine: col === tPlayer });
+    }
+    function tFormat(list) {                 // список ходов в виде HTML: «38… Ke7 39. d6 cxd6»
+      return list.map((e, i) => {
+        const no = e.col === "w" ? e.num + ". " : (i === 0 ? e.num + "… " : "");
+        return (no ? '<span class="no">' + no + '</span>' : "") + '<span class="' + (e.mine ? "me" : "opp") + '">' + e.san + '</span>';
+      }).join(" ");
+    }
+    function tRenderMoves() {
+      const box = $("t-moves");
+      box.innerHTML = tHist.length ? tFormat(tHist) : '<span class="no">Ходов пока нет</span>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ---------- Загрузка задачи ----------
+    function tDisarm() { clearTimeout(tShowTimer); tShowArmed = false; const b = $("t-show"); b.textContent = "Показать решение"; b.classList.remove("armed"); }
+    function tClosePromo() { tPromoMove = null; const box = $("t-promo"); box.hidden = true; box.innerHTML = ""; }
+    function tSetBusyUi() { ["t-hint", "t-reset", "t-show", "t-next"].forEach(id => $(id).disabled = tLoading); }
+
+    // Сыграть k-й ход из списка задачи (в формате «e2e4»). Возвращает false, если такого хода нет в позиции.
+    function tApplyUci(k) {
+      const u = tMoves[k]; if (!u) return false;
+      const from = sqIdx(u.slice(0, 2)), to = sqIdx(u.slice(2, 4));
+      const m = legalMoves(tst).find(x => x.from === from && x.to === to);
+      if (!m) return false;
+      if (m.promo) m.promoTo = (u[4] || "q").toUpperCase();
+      tPushHist(m); tst = applyMove(tst, m); tMoved = m.to; tIdx = k + 1; playMove();
+      return true;
+    }
+    function tNext() {
+      if (tLoading) return;
+      const pick = tPickPuzzle();
+      if (pick) tLoadPuzzle(pick.p, pick.note);
+    }
+    function tBadPuzzle(p) {                 // задача с ошибкой в данных — тихо пропускаем
+      console.error("Не удалось прочитать задачу:", p && p.i);
+      if (p) tSeen.add(p.i);
+      if (++tBad > 20) { setTMsg("Не удалось загрузить задачу. Обновите страницу.", "bad"); return; }
+      tNext();
+    }
+    function tLoadPuzzle(p, note) {
+      const token = ++tToken;
+      tDisarm(); tClosePromo();
+      tCur = p; tMoves = p.m.split(/\s+/).filter(Boolean); tSeen.add(p.i);
+      try { tst = parseFEN(p.f); } catch (e) { tBadPuzzle(p); return; }
+      tStartNum = parseInt(p.f.split(/\s+/)[5], 10) || 1;
+      tHist = []; tIdx = 0; tMistakes = 0; tHintStep = 0; tHintSq = []; tFlash = -1; tMoved = -1; tsel = -1; tDone = false;
+      // Lichess: m[0] — ход соперника, решаем за противоположную сторону. У запасных задач (d: 1) соперника нет.
+      tPlayer = p.d ? tst.turn : (tst.turn === "w" ? "b" : "w");
+      tFlip = tPlayer === "b";
+      $("t-goal").innerHTML = '<span class="tdot ' + tPlayer + '"></span>Ваш ход за ' + (tPlayer === "w" ? "белых" : "чёрных");
+      $("t-meta").innerHTML = 'Тема: <b>' + tThemeNames(p) + '</b><span class="sep">·</span>Сложность: <b>' +
+        T_LEVEL_NAME[tLevelOf(p.r)] + '</b>' + (p.r ? ' <span class="rt">(' + p.r + ')</span>' : '');
+      $("t-next").classList.remove("pulse");
+      tRenderMoves(); tStatsDraw();
+      const ready = "Нажмите на свою фигуру, затем на клетку." + (note ? " " + note : "");
+      if (p.d) { tBusy = false; setTMsg(ready, ""); drawTaskBoard(); return; }
+      // Подготовительный ход соперника: показываем позицию, через мгновение доска делает ход (клетки «откуда» и «куда» подсвечены)
+      tBusy = true; setTMsg("Соперник делает ход…", ""); drawTaskBoard();
+      setTimeout(() => {
+        if (token !== tToken) return;
+        if (!tApplyUci(0)) { tBadPuzzle(p); return; }
+        tBusy = false; setTMsg(ready, ""); drawTaskBoard(); tRenderMoves();
+      }, 420);
+    }
+
+    // ---------- Доска ----------
+    function drawTaskBoard() {
       const flip = tFlip, box = $("tboard");
-      const legal = tsel >= 0 && !tDone ? legalMoves(tst).filter(m => m.from === tsel) : [];
+      const legal = tsel >= 0 && !tDone && !tBusy ? legalMoves(tst).filter(m => m.from === tsel) : [];
       const tg2 = {}; legal.forEach(m => tg2[m.to] = 1);
-      const chk = inCheck(tst) ? kingSq(tst.b, tst.turn) : -1;
+      const chk = inCheck(tst) ? kingSq(tst.b, tst.turn) : -1, last = tst.last;
       let html = "";
       for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
         const r = flip ? row : 7 - row, f = flip ? 7 - col : col, idx = r * 8 + f;
         let cls = "sq " + ((r + f) % 2 === 0 ? "dark" : "light");
+        if (last && (idx === last.from || idx === last.to)) cls += " hl";      // последний ход
         if (idx === tMoved) cls += " moved";
         if (idx === chk) cls += " chk";
         if (idx === tsel) cls += " sel";
         if (tg2[idx]) cls += " tgt" + (tst.b[idx] ? " cap" : "");
         if (idx === tFlash) cls += " wrong";
-        if (idx === hintSq) cls += " hint";
+        if (tHintSq.indexOf(idx) >= 0) cls += " hint";
         html += '<div class="' + cls + '" data-i="' + idx + '">' + (tst.b[idx] ? pieceHTML(tst.b[idx]) : "") +
           (row === 7 ? '<span class="coord f">' + FILES[f] + '</span>' : "") +
           (col === 7 ? '<span class="coord r">' + (r + 1) + '</span>' : "") + '</div>';
@@ -2142,56 +2255,116 @@
       box.innerHTML = html;
       box.querySelectorAll(".sq").forEach(el => el.onclick = () => tClick(+el.dataset.i));
     }
+
+    // ---------- Ходы игрока ----------
     function tClick(idx) {
-      if (tDone) return;
+      if (tLoading || tDone || tBusy || !tCur) return;
+      if (tPromoMove) { tClosePromo(); tsel = -1; drawTaskBoard(); return; }
       const p = tst.b[idx];
       if (tsel >= 0) {
         const m = legalMoves(tst).find(x => x.from === tsel && x.to === idx);
-        if (m) { tTry(m); return; }
+        if (m) { if (m.promo) tAskPromo(m); else tTry(m); return; }
       }
       tsel = p && p[0] === tst.turn ? idx : -1;
       drawTaskBoard();
     }
+    function tAskPromo(m) {                  // превращение пешки: даём выбрать фигуру
+      tPromoMove = m;
+      const box = $("t-promo"), names = { Q: "ферзь", R: "ладья", B: "слон", N: "конь" };
+      box.innerHTML = '<span>Превратить пешку в:</span>' + ["Q", "R", "B", "N"].map(k =>
+        '<button type="button" data-k="' + k + '" aria-label="' + names[k] + '">' + pieceHTML(tPlayer + k) + '</button>').join("");
+      box.hidden = false;
+      box.querySelectorAll("button").forEach(b => b.onclick = () => { const mv = tPromoMove; tClosePromo(); if (mv) { mv.promoTo = b.dataset.k; tTry(mv); } });
+    }
     function tTry(m) {
-      const ok = tSolutionMoves().some(s => s.from === m.from && s.to === m.to);
-      if (ok) {
-        tst = applyMove(tst, m); tMoved = m.to; tsel = -1; tDone = true; if (!tCur) tSolved[tg + "_" + ti] = true;
-        playMove(); setTMsg("Верно! " + (tTask().explain || ""), "ok");
-        buildTaskChips(); drawTaskBoard();
-      } else {
-        tFlash = m.to; tsel = -1; drawTaskBoard();
+      const token = tToken;
+      let ok = tUci(m) === tMoves[tIdx], alt = false;
+      if (!ok && tIsMate(applyMove(tst, m))) { ok = true; alt = true; }     // любой мат тоже считается верным
+      tsel = -1;
+      if (!ok) {                                                           // ошибка: ход не делаем, серия обнуляется
+        tMistakes++; tTaint.add(tCur.i); tStreak = 0; tStatsDraw();
+        tFlash = m.to; drawTaskBoard();
         setTMsg("Не то. Попробуйте другой ход — можно нажать «Подсказка».", "bad");
-        setTimeout(() => { tFlash = -1; if (!tDone) drawTaskBoard(); }, 600);
+        setTimeout(() => { if (token !== tToken) return; tFlash = -1; if (!tDone) drawTaskBoard(); }, 600);
+        return;
       }
+      tHintSq = []; tHintStep = 0;
+      tPushHist(m); tst = applyMove(tst, m); tMoved = m.to; tIdx = alt ? tMoves.length : tIdx + 1; playMove();
+      tRenderMoves();
+      if (tIdx >= tMoves.length) { tSolve(alt); return; }
+      tBusy = true; setTMsg("Верно! Соперник отвечает…", "ok"); drawTaskBoard();
+      setTimeout(() => {
+        if (token !== tToken) return;
+        tApplyUci(tIdx); tBusy = false;
+        setTMsg("Верно! Найдите следующий ход.", "ok"); drawTaskBoard(); tRenderMoves();
+      }, 600);
     }
-    function tHint() {
-      if (tDone) return;
-      tHintStep++;
-      if (tHintStep === 1) setTMsg("Подсказка: " + (tTask().hint || "Подумайте о шахах и о том, что можно съесть."), "");
-      else { const s = tSolutionMoves()[0]; setTMsg("Эта фигура должна пойти — она подсвечена.", ""); drawTaskBoard(s.from); }
-    }
-    function tShow() {
-      if (tDone) return;
-      const m = tSolutionMoves()[0];
-      tst = applyMove(tst, m); tMoved = m.to; tsel = -1; tDone = true; playMove();
-      setTMsg("Решение: " + (tTask().solText || tTask().solution.join(" или ")) + ". " + (tTask().explain || ""), "ok");
+    function tSolve(alt) {
+      tDone = true; tBusy = false; tsel = -1; tHintSq = [];
+      const id = tCur.i, first = !tSolvedIds.has(id);
+      if (first) { tSolvedIds.add(id); tSolvedCount++; }
+      if (first && !tTaint.has(id)) { tStreak++; if (tStreak > tBest) tBest = tStreak; }
+      tStatsDraw();
+      setTMsg((alt ? "Это тоже мат — засчитано! " : "Верно! ") + "Задача решена" + (tMistakes ? ", ошибок: " + tMistakes + "." : " без ошибок!"), "ok");
       drawTaskBoard();
+      const nb = $("t-next"); nb.classList.remove("pulse"); void nb.offsetWidth; nb.classList.add("pulse");   // подсвечиваем главную кнопку
     }
-    function tRandom() {                                    // случайная задача из списка текущей темы
-      const n = TASK_GROUPS[tg].tasks.length; let i = rnd(n);
-      if (n > 1) while (i === ti && !tCur) i = rnd(n);
-      ti = i; loadTask(null);
+
+    // ---------- Подсказка и решение ----------
+    function tHint() {
+      if (tLoading || tDone || tBusy || !tCur) return;
+      tHintStep++;
+      const exp = tMoves[tIdx], from = sqIdx(exp.slice(0, 2)), to = sqIdx(exp.slice(2, 4));
+      if (tHintStep === 1) setTMsg("Подсказка: " + tThemeHint(tCur), "");
+      else if (tHintStep === 2) { tHintSq = [from]; setTMsg("Ходить нужно подсвеченной фигурой.", ""); drawTaskBoard(); }
+      else { tHintSq = [from, to]; setTMsg("Подсвечены фигура и клетка, куда её нужно поставить.", ""); drawTaskBoard(); }
     }
-    function tNew() {                                       // новая сгенерированная задача (если тема это умеет)
-      const kind = TASK_GROUPS[tg].gen;
-      const t = kind === "mate" ? genMate() : kind === "fork" ? genFork() : null;
-      if (t) loadTask(t); else tRandom();
+    function tShow() {                       // решение показываем со второго нажатия — чтобы не нажать случайно
+      if (tLoading || tDone || tBusy || !tCur) return;
+      if (!tShowArmed) {
+        tShowArmed = true; const b = $("t-show"); b.textContent = "Нажмите ещё раз, чтобы показать"; b.classList.add("armed");
+        tShowTimer = setTimeout(tDisarm, 3000); return;
+      }
+      tDisarm(); tClosePromo();
+      tStreak = 0; tTaint.add(tCur.i); tStatsDraw();
+      const token = tToken, h0 = tHist.length;
+      tDone = true; tBusy = true; tsel = -1; tHintSq = [];
+      setTMsg("Показываю решение…", "");
+      const step = () => {
+        if (token !== tToken) return;
+        if (tIdx >= tMoves.length || !tApplyUci(tIdx)) {
+          tBusy = false; drawTaskBoard(); tRenderMoves();
+          $("t-msg").innerHTML = "Решение: " + tFormat(tHist.slice(h0)); $("t-msg").className = "tmsg ok";
+          return;
+        }
+        drawTaskBoard(); tRenderMoves();
+        setTimeout(step, 750);
+      };
+      step();
     }
-    function tStep(d) {
-      let g = tg, i = ti + d;
-      if (i < 0) { if (g === 0) return; g--; i = TASK_GROUPS[g].tasks.length - 1; }
-      else if (i >= TASK_GROUPS[g].tasks.length) { g = (g + 1) % TASK_GROUPS.length; i = 0; }
-      tg = g; ti = i; buildTaskGroups(); loadTask(null);
+
+    // ---------- Запуск раздела: грузим puzzles.json ----------
+    function tInit() {
+      tst = startState(); tFlip = false; tCur = null;
+      $("t-goal").textContent = "Загружаем задачи…"; $("t-meta").textContent = "";
+      setTMsg("Загружаем базу задач…", ""); tSetBusyUi(); tBuildFilters(); tStatsDraw(); tRenderMoves(); drawTaskBoard();
+      $("t-next").onclick = tNext; $("t-hint").onclick = tHint; $("t-show").onclick = tShow;
+      $("t-reset").onclick = () => { if (tCur && !tLoading) tLoadPuzzle(tCur); };
+      const ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(() => { if (ctl) ctl.abort(); }, 10000);
+      let req;
+      try { req = fetch(PUZZLES_URL, ctl ? { signal: ctl.signal } : undefined); } catch (e) { req = Promise.reject(e); }
+      req.then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(data => {
+          const list = tNormalize(Array.isArray(data) ? data : (data && data.puzzles));
+          if (!list.length) throw new Error("в файле нет задач");
+          tPuzzles = list; tDbNote = "";
+        })
+        .catch(e => {
+          console.warn("puzzles.json не загрузился, используются встроенные задачи:", e);
+          tPuzzles = tNormalize(FALLBACK_PUZZLES);
+          tDbNote = "Файл puzzles.json не загрузился — показаны встроенные задачи.";
+        })
+        .then(() => { clearTimeout(timer); tLoading = false; tSetBusyUi(); tBuildFilters(); tNext(); });
     }
 
     // ---------- Запуск ----------
@@ -2212,10 +2385,7 @@
     });
     $("btn-train").onclick = () => { if (TR.on) { stopTraining(); step = 0; render(); } else startTraining(); };
     $("board").addEventListener("click", e => { if (!TR.on) return; const q = e.target.closest(".sq"); if (q) trClick(+q.dataset.i); });
-    $("t-hint").onclick = tHint; $("t-show").onclick = tShow; $("t-reset").onclick = () => loadTask(tCur);
-    $("t-random").onclick = tRandom; $("t-new").onclick = tNew;
-    $("t-prev").onclick = () => tStep(-1); $("t-next").onclick = () => tStep(1);
-    buildCatTabs(); buildSideTabs(); selectLesson(0); buildTaskGroups(); loadTask(null); initNav(); probeLichess();
+    buildCatTabs(); buildSideTabs(); selectLesson(0); tInit(); initNav(); probeLichess();
 /*UI-END*/
   </script>
 </body>
