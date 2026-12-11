@@ -126,7 +126,8 @@
        КАРТОЧКА «БЕСПЛАТНЫЕ УРОКИ»
        ============================================================ */
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
-    .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .card-head h2 { font-size: 1.35rem; }
     .card-head .ico { width: 34px; height: 34px; color: var(--accent); flex: none; }
 
     /* Плитки разделов (Ловушки / Дебюты / Гамбиты) */
@@ -167,22 +168,22 @@
     .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
     /* Вкладки глав (появляются, если у урока больше одной главы) */
-    .chapters { margin: -6px 0 18px; padding-left: 10px; border-left: 2px solid var(--border); }
+    .chapters { margin: 0 0 14px; padding-left: 10px; border-left: 2px solid var(--border); }
     .tab.chap { font-size: .85rem; padding: 6px 12px; background: transparent; }
     .tab.chap.active { background: rgba(132,169,90,.16); border-color: var(--accent); color: var(--text); font-weight: 600; }
     .tab.chap.empty { opacity: .55; }
     .chapter-name { color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
 
     /* Сетка: слева доска, справа пояснение. На телефоне — друг под другом */
-    .lesson { display: grid; grid-template-columns: minmax(0, 500px) 1fr; gap: 22px; align-items: start; }
-    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .lesson { display: grid; grid-template-columns: minmax(0, clamp(300px, calc(100vh - 380px), 520px)) 1fr; gap: 22px; align-items: start; }
+    .controls { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 8px; margin-top: 10px; }
 
     /* Блок пояснений справа */
     .explain { background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
     .explain h3 { font-size: 1.2rem; margin-bottom: 4px; }
     .explain .trap-desc { color: var(--muted); font-size: .93rem; margin-bottom: 16px; }
     .move-label { color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-    .move-text { font-size: 1.03rem; min-height: 96px; }
+    .move-text { font-size: 1.03rem; min-height: 72px; }
     .progress { margin-top: 12px; color: var(--muted); font-size: .85rem; }
     .moves-list { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: .92rem; word-spacing: 4px; }
 
@@ -279,6 +280,44 @@
       .course-grid { grid-template-columns: 1fr; }
     }
 
+
+    /* ---------- ПАНЕЛЬ ВЫБОРА УРОКА (Раздел → Сторона → Урок) в одну строку над доской ---------- */
+    .lbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr); gap: 10px; margin-bottom: 12px; }
+    .lsel { display: block; min-width: 0; }
+    .lsel > span { display: block; font-size: .72rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 4px 2px; }
+    .lsel select {
+      width: 100%; font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
+      background-color: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 28px 9px 10px; cursor: pointer; text-overflow: ellipsis;
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23a7a99f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .lsel select:hover { border-color: #4a4c43; }
+    .lsel select:focus { outline: none; border-color: var(--accent); }
+    .lsel select:disabled { opacity: .6; cursor: default; }
+    .lsel option { background: var(--panel-2); color: var(--text); }
+
+    /* Заголовок пояснения: название урока + счётчик «Ход 3 из 8» и полоса прогресса */
+    .exp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .exp-head h3 { margin: 0; }
+    .pill { flex: none; background: rgba(132,169,90,.14); border: 1px solid rgba(132,169,90,.4); color: var(--accent); border-radius: 999px; padding: 3px 11px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    .prog-bar { height: 4px; background: var(--panel-2); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+    .prog-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .25s; }
+
+    /* Итог урока (виден на последнем ходу) */
+    .summary { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(132,169,90,.12); border: 1px solid rgba(132,169,90,.45); font-size: .96rem; }
+    .summary b { color: var(--accent); }
+    .summary[hidden] { display: none; }
+
+    /* Кнопка тренировки и режим тренировки */
+    .controls .btn-train { grid-column: 1 / -1; }
+    .btn-train.on { background: transparent; color: var(--text); border: 1px solid var(--accent); }
+    .btn-next-train { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+    .explain.training { border-color: var(--accent); }
+    .board.train .sq { cursor: pointer; }
+    .board.train .sq .pc { pointer-events: none; }
+
     /* ---------- ЗАДАЧИ ---------- */
     .tgroups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
     .tgroup { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px 10px; cursor: pointer; font: inherit; font-weight: 700; font-size: .92rem; text-align: center; }
@@ -317,8 +356,22 @@
       .course { padding: 20px; }
       .sec { margin-top: 30px; }
       .hero .deco { height: 300px; right: -4%; opacity: .16; }
-      .card { padding: 16px; }
-      .cat-tile .tile-ico { height: 62px; }
+      .card { padding: 14px; }
+      .card-head .sub, .trap-desc, .moves-list { display: none; }
+      .card-head { margin-bottom: 10px; }
+      .card-head .ico { width: 26px; height: 26px; }
+      .card-head h2 { font-size: 1.15rem; }
+      .lbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 6px; }
+      .lsel select { padding: 8px 14px 8px 6px; font-weight: 500; background-position: right 4px center; background-size: 9px 6px; }
+      .chapters { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
+      .chapters .tab { flex: none; white-space: nowrap; }
+      .lesson { grid-template-columns: 1fr; gap: 10px; }
+      .lesson .board { width: min(100%, max(250px, calc(100svh - 430px))); margin: 0 auto; }
+      .lesson .controls { width: min(100%, max(250px, calc(100svh - 430px))); margin-left: auto; margin-right: auto; }
+      .explain { padding: 12px 14px; }
+      .explain h3 { font-size: 1.05rem; }
+      .move-text { min-height: 0; font-size: .97rem; }
+      .controls .btn { padding: 9px 6px; font-size: .86rem; }
     }
   </style>
 </head>
@@ -421,9 +474,12 @@
               </div>
             </div>
 
-            <div class="cat-tabs" id="cat-tabs"></div>
-            <div class="side-tabs" id="side-tabs"></div>
-            <div class="tabs" id="tabs"></div>
+            <!-- Панель выбора в одну строку: Раздел → Сторона → Урок (списки заполняет скрипт из CATEGORIES) -->
+            <div class="lbar">
+              <label class="lsel"><span>Раздел</span><select id="sel-cat"></select></label>
+              <label class="lsel"><span>Сторона</span><select id="sel-side"></select></label>
+              <label class="lsel"><span>Урок</span><select id="sel-lesson"></select></label>
+            </div>
             <!-- Сюда скрипт вставит вкладки глав выбранного урока -->
             <div class="tabs chapters" id="chapters"></div>
 
@@ -435,33 +491,28 @@
                   <button class="btn btn-secondary" id="btn-back">← Назад</button>
                   <button class="btn btn-secondary" id="btn-next">Следующий ход →</button>
                   <button class="btn btn-secondary" id="btn-reset">Сбросить</button>
+                  <!-- Режим тренировки: вы сами повторяете ходы за выбранный цвет по памяти -->
+                  <button class="btn btn-secondary btn-train" id="btn-train">Отработать дебют</button>
                 </div>
               </div>
 
               <!-- Правая часть: текстовое пояснение -->
-              <div class="explain">
-                <h3 id="trap-title"></h3>
+              <div class="explain" id="explain">
+                <div class="exp-head">
+                  <h3 id="trap-title"></h3>
+                  <span class="pill" id="progress"></span>
+                </div>
+                <div class="prog-bar"><i id="prog-fill"></i></div>
                 <div class="chapter-name" id="chapter-name"></div>
                 <p class="trap-desc" id="trap-desc"></p>
                 <div class="move-label" id="move-label"></div>
                 <p class="move-text" id="move-text"></p>
-                <p class="progress" id="progress"></p>
+                <!-- Итог урока: появляется на последнем ходу, если у урока (или главы) есть поле summary -->
+                <div class="summary" id="summary" hidden></div>
                 <div class="moves-list" id="moves-list"></div>
               </div>
             </div>
           </div>
-        </section>
-
-        <!-- ============================================================
-             С ЧЕГО НАЧАТЬ: три карточки разделов (строятся скриптом из
-             CATEGORIES). Ни количества уроков, ни их названий здесь нет —
-             можно спокойно добавлять новые уроки. Короткие пояснения к
-             разделам лежат в CAT_INFO в блоке <script>.
-             ============================================================ -->
-        <section class="sec" id="inside">
-          <h2>С чего начать</h2>
-          <p class="sub">Выберите раздел — он откроется на доске.</p>
-          <div class="overview" id="overview"></div>
         </section>
 
         <!-- ============================================================
@@ -587,6 +638,9 @@
              title   — название урока
              side    — "white" (урок за белых) или "black" (урок за чёрных)
              desc    — короткое описание
+             summary — ИТОГ урока: одна-две фразы, которые покажутся на последнем ходу
+                       (слово «Итог:» писать не нужно — оно добавится само).
+                       Можно поставить и внутри главы — тогда у каждой главы свой итог.
              intro   — текст до первого хода
              moves   — ходы ПО ПОРЯДКУ, начиная с хода белых:
                          san  — ход в стандартной записи (e4, Nf3, Bxf7+, O-O)
@@ -639,6 +693,7 @@
             title: "Детский мат",
             side: "white",
             desc: "Мат в 4 хода: чёрные не заметили угрозу пункту f7.",
+            summary: "Белые поставили мат за 4 хода: чёрные не защитили пункт f7. Пока ферзь и слон смотрят на f7 — всегда проверяйте эту клетку.",   // итог урока — покажется на последнем ходу
             intro: "Самая быстрая ловушка в шахматах. Смотрите, как чёрные проигрывают за четыре хода, если не защищают пункт f7.",
             moves: [
               { san: "e4",    text: "Белые занимают центр и открывают путь ферзю и слону." },
@@ -656,6 +711,7 @@
             title: "Мат Легаля",
             side: "white",
             desc: "Красивая ловушка: белые жертвуют ферзя и ставят мат тремя лёгкими фигурами.",
+            summary: "Белые пожертвовали ферзя и поставили мат тремя лёгкими фигурами — двумя конями и слоном. Не берите «бесплатного» ферзя, не проверив, что стоит за этим.",   // итог урока — покажется на последнем ходу
             intro: "Классическая ловушка, названная в честь французского мастера Легаля. Чёрные жадничают и берут ферзя — а зря: им ставят мат конём и слоном.",
             moves: [
               { san: "e4",     text: "Белые начинают партию, занимая центр." },
@@ -679,6 +735,7 @@
             title: "Жареная печень",
             side: "white",
             desc: "Острая атака в итальянской партии: белые жертвуют коня ради атаки на короля.",
+            summary: "За жертву коня белые получили сильную атаку на короля, застрявшего в центре. Чёрным здесь нужно играть очень точно.",   // итог урока — покажется на последнем ходу
             intro: "Эта атака (Фегателло, или «Жареная печень») возникает в итальянской партии и известна много веков. Название идёт от итальянского блюда из печени: чёрный король попадает в «сеть», а белые с каждым ходом усиливают атаку. Белые жертвуют фигуру, чтобы вытащить короля в центр.",
             moves: [
               { san: "e4",    text: "Белые занимают центр." },
@@ -706,6 +763,7 @@
             title: "Слоновья ловушка",
             side: "black",
             desc: "Чёрные «подставляют» пешку d5 и выигрывают фигуру, если белые поведутся.",
+            summary: "Вы выиграли фигуру за пешку — ловушка сработала. Запомните идею: так не стоит играть и самим за белых.",   // итог урока — покажется на последнем ходу
             intro: "Вы играете чёрными. Ловушка в Ферзевом гамбите: белым кажется, что они выигрывают пешку, а на самом деле они теряют фигуру.",
             moves: [
               { san: "d4",     text: "Белые начинают с ферзевой пешки." },
@@ -734,6 +792,7 @@
             title: "Шиллинг-гамбит Блэкберна",
             side: "black",
             desc: "Коварная ловушка за чёрных: жадные белые получают мат на 7-м ходу.",
+            summary: "Вы поставили мат на 7-м ходу, пока белые жадно брали пешки. Ловушка срабатывает, если белые берут пешку e5.",   // итог урока — покажется на последнем ходу
             intro: "Вы играете чёрными. Ходом 3...Nd4 вы предлагаете пешку, а если белые возьмут слишком жадно, им будет мат. Против точной игры ловушка не работает, но новички попадаются часто.",
             moves: [
               { san: "e4",    text: "Белые занимают центр." },
@@ -767,6 +826,7 @@
             title: "Итальянская партия",
             side: "white",
             desc: "Спокойный классический дебют: быстрое развитие фигур и борьба за центр.",
+            summary: "Белые развили фигуры и построили центр пешками e4 и d4. Дальше — рокировка и спокойная игра в центре.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -809,6 +869,7 @@
             title: "Испанская партия",
             side: "white",
             desc: "Классика для всех уровней: давление на коня, защищающего центр чёрных.",
+            summary: "Белые развили фигуры и рокировались, давление на коня c6 сохраняется. Партия только начинается: позиция равная и богатая идеями.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -855,6 +916,7 @@
             chapters: [
               {
                 title: "Ферзь на h4",
+                summary: "Белые получили ферзя в центре и активную игру; пешки на линии c сдвоены, зато центр сильный.",   // итог — покажется на последнем ходу главы
                 intro: "Белые не ждут и сразу бьют в центр пешкой d4. В этой главе чёрные рано выводят ферзя на h4 (вариант Штейница).",
                 moves: [
                   { san: "e4",    text: "Белые занимают центр." },
@@ -876,6 +938,7 @@
               },
               {
                 title: "Ферзь на f6",
+                summary: "У белых активное развитие и инициатива, а король чёрных на d8 потерял возможность рокироваться.",   // итог — покажется на последнем ходу главы
                 intro: "Чёрные меняют коней на d4, а затем выводят ферзя на f6. Белые отвечают e5 и меняют ферзей — получается спокойная позиция без ферзей.",
                 moves: [
                   { san: "e4",    text: "Белые занимают центр." },
@@ -906,6 +969,7 @@
               },
               {
                 title: "Конь на e7",
+                summary: "Белые рокировались и подвели фигуры к центру, у чёрных надёжный центр. Идёт равная борьба.",   // итог — покажется на последнем ходу главы
                 intro: "Чёрные не меняют коней сразу, а выводят второго коня на e7. Белые отвечают необычным ходом ферзя и строят атаку: a3, b4 и рокировка в длинную сторону.",
                 moves: [
                   { san: "e4",    text: "Белые занимают центр." },
@@ -942,6 +1006,7 @@
             title: "Лондонская система",
             side: "white",
             desc: "Универсальная схема за белых: одни и те же ходы работают почти против любого ответа.",
+            summary: "Схема построена: слон на f4, пешки d4–e3–c3 и кони на f3 и d2. Остаётся рокироваться и играть в центре.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -990,6 +1055,7 @@
             title: "Сицилианская защита",
             side: "black",
             desc: "Самый популярный ответ чёрных на 1.e4: острая борьба за победу.",
+            summary: "Вы вышли в острый вариант Найдорфа: у обеих сторон есть шансы, а у чёрных — активная контригра.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -1033,6 +1099,7 @@
             title: "Каро-Канн",
             side: "black",
             desc: "Надёжная защита: прочная структура и никаких быстрых ловушек.",
+            summary: "Слон вышел за пешечную цепь, и у вас очень крепкая позиция без слабостей.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -1076,6 +1143,7 @@
             title: "Французская защита",
             side: "black",
             desc: "Прочная защита: чёрные закрывают центр и контратакуют пешечными ходами.",
+            summary: "Позиция равная. Дальше вы играете c5 и атакуете центр белых.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -1121,6 +1189,7 @@
             title: "Староиндийская защита",
             side: "black",
             desc: "Ответ на 1.d4: чёрные отдают центр белым, чтобы потом атаковать его.",
+            summary: "Вы рокировались и начинаете борьбу за центр ударом e5. Игра острая.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -1166,6 +1235,7 @@
             title: "Славянская защита",
             side: "black",
             desc: "Надёжный ответ на ферзевый гамбит: чёрные держат центр и спокойно развиваются.",
+            summary: "Слон вышел на активное поле до того, как его закрыли: у чёрных надёжная и удобная позиция.",   // итог урока — покажется на последнем ходу
             chapters: [
               {
                 title: "Основная линия",
@@ -1220,6 +1290,7 @@
             title: "Ферзевый гамбит",
             side: "white",
             desc: "Самый известный гамбит: белые «жертвуют» пешку c4, но вернут её с выгодой.",
+            summary: "Чёрные отказались брать пешку c4, белые контролируют центр. Равная игра с шансами у обеих сторон.",   // итог урока — покажется на последнем ходу
             intro: "Белые предлагают пешку c4, чтобы забрать центр. На самом деле это не настоящая жертва: пешку почти всегда можно вернуть.",
             moves: [
               { san: "d4",   text: "Белые начинают с ферзевой пешки." },
@@ -1240,6 +1311,7 @@
             title: "Королевский гамбит",
             side: "white",
             desc: "Романтический гамбит: белые жертвуют пешку f4 ради атаки.",
+            summary: "Позиция очень острая — игра идёт на атаку. Такие партии любят атакующие игроки.",   // итог урока — покажется на последнем ходу
             intro: "Очень острый и красивый гамбит, которым играли в XIX веке. Белые открывают линию f и идут в атаку на короля.",
             moves: [
               { san: "e4",   text: "Белые занимают центр." },
@@ -1260,6 +1332,7 @@
             title: "Гамбит Эванса",
             side: "white",
             desc: "Агрессивный вариант итальянской партии: пешка b4 за быстрый центр.",
+            summary: "Пешка b4 отдана, но у белых сильный центр, активные фигуры и инициатива.",   // итог урока — покажется на последнем ходу
             intro: "Белые жертвуют пешку b4, чтобы получить мощный пешечный центр и открытые линии для атаки.",
             moves: [
               { san: "e4",   text: "Белые занимают центр." },
@@ -1283,6 +1356,7 @@
             title: "Датский гамбит",
             side: "white",
             desc: "Белые жертвуют две пешки за мощное развитие и атаку на короля.",
+            summary: "Белые отдали две пешки, но получили два сильных слона и быстрое развитие.",   // итог урока — покажется на последнем ходу
             intro: "Очень азартный гамбит: белые отдают сразу две пешки, чтобы получить двух слонов, направленных на короля.",
             moves: [
               { san: "e4",   text: "Белые занимают центр." },
@@ -1302,6 +1376,7 @@
             title: "Латвийский гамбит",
             side: "black",
             desc: "Рискованный контргамбит чёрных: пешка f5 за быструю атаку.",
+            summary: "Позиция острая: вы забрали пешку e4 и сохраняете давление, но белым стоит играть внимательно.",   // итог урока — покажется на последнем ходу
             intro: "Вы играете чёрными. Латвийский гамбит — очень острый ответ на 1.e4 e5 2.Nf3. Белым лучше всего просто забрать пешку на e5 и спокойно развиваться.",
             moves: [
               { san: "e4",   text: "Белые занимают центр." },
@@ -1324,6 +1399,7 @@
             title: "Контргамбит Альбина",
             side: "black",
             desc: "Чёрные отвечают на ферзевый гамбит пешкой e5 и получают сильную пешку d4.",
+            summary: "За пешку вы получили активную игру и опасную пешку d4.",   // итог урока — покажется на последнем ходу
             intro: "Вы играете чёрными. Контргамбит Альбина — острый ответ на ферзевый гамбит. Вы жертвуете пешку ради сильной пешки на d4 и быстрого развития.",
             moves: [
               { san: "d4",   text: "Белые начинают с ферзевой пешки." },
@@ -1646,7 +1722,7 @@
     function probeLichess() {
       try {
         const img = new Image();
-        img.onload = () => { useLichess = true; buildCatTabs(); drawBoard(); drawTaskBoard(); };
+        img.onload = () => { useLichess = true; drawBoard(); drawTaskBoard(); };
         img.src = lichessUrl("wK");
       } catch (e) {}
     }
@@ -1657,7 +1733,6 @@
        ЛОГИКА СТРАНИЦЫ (обычно менять ничего не нужно)
        ============================================================ */
     const $ = (id) => document.getElementById(id);
-    const CAT_ICONS = ["bN", "bP", "bQ", "bR", "bB", "bK"];   // фигуры на плитках разделов
 
     let catIdx = 0;        // номер выбранного раздела в CATEGORIES
     let side = "white";    // выбранная сторона: "white" или "black"
@@ -1666,6 +1741,8 @@
     let step = 0;          // сколько ходов уже сыграно
     let states = [];       // позиции после каждого хода (states[0] — начальная)
     let lessonError = -1;  // номер хода с ошибкой в записи (если есть)
+    // Режим тренировки («Отработать дебют»): вы повторяете ходы за свой цвет, соперник отвечает сам
+    const TR = { on: false, i: 0, sel: -1, miss: 0, hints: 0, hint: [], wrong: -1, busy: false, done: false, timer: 0, label: "", text: "" };
 
     function lessonsOfSide() { return CATEGORIES[catIdx].lessons.filter(l => l.side === side); }
     function lesson() { return lessonsOfSide()[current]; }
@@ -1685,64 +1762,23 @@
       } catch (e) {}
     }
 
-    // ---------- «С чего начать»: карточки разделов ----------
-    // Пояснения к разделам. Если добавите новый раздел — допишите сюда строку
-    // в том же виде: "Название раздела": "Короткое пояснение".
-    const CAT_INFO = {
-      "Ловушки": "Последовательности ходов, на которые легко попасться, если не заметить угрозу.",
-      "Дебюты": "Начало партии: как развивать фигуры и бороться за центр.",
-      "Гамбиты": "Дебюты с жертвой пешки ради быстрого развития и атаки."
-    };
-    function openCategory(ci) {
-      catIdx = ci;
-      buildCatTabs();
-      selectLesson(0);
-      $("lessons").scrollIntoView({ behavior: "smooth" });
+    // ---------- Панель выбора: Раздел / Сторона / Урок (три выпадающих списка) ----------
+    function fillSelect(id, items, value, disabledText) {
+      const sel = $(id); sel.innerHTML = "";
+      if (!items.length) { const o = document.createElement("option"); o.textContent = disabledText || "—"; sel.appendChild(o); sel.disabled = true; return sel; }
+      sel.disabled = false;
+      items.forEach(([v, label]) => { const o = document.createElement("option"); o.value = v; o.textContent = label; sel.appendChild(o); });
+      sel.value = String(value);
+      return sel;
     }
-    function buildOverview() {
-      const box = $("overview"); box.innerHTML = "";
-      CATEGORIES.forEach((cat, ci) => {
-        const card = document.createElement("div"); card.className = "ov-card";
-        const h = document.createElement("h3"); h.textContent = cat.name;
-        const t = document.createElement("p"); t.textContent = CAT_INFO[cat.name] || "";
-        const b = document.createElement("button"); b.className = "ov-btn"; b.textContent = "Открыть уроки →";
-        b.onclick = () => openCategory(ci);
-        card.appendChild(h); card.appendChild(t); card.appendChild(b);
-        box.appendChild(card);
-      });
-    }
-
-    // ---------- Вкладки ----------
     function buildCatTabs() {
-      const box = $("cat-tabs"); box.innerHTML = "";
-      CATEGORIES.forEach((cat, i) => {
-        const b = document.createElement("button");
-        b.className = "cat-tile" + (i === catIdx ? " active" : "");
-        b.innerHTML = '<span class="tile-ico">' + pieceHTML(CAT_ICONS[i] || "bP") + '</span><span class="tile-name"></span>';
-        b.querySelector(".tile-name").textContent = cat.name;
-        b.onclick = () => { catIdx = i; buildCatTabs(); selectLesson(0); };
-        box.appendChild(b);
-      });
+      fillSelect("sel-cat", CATEGORIES.map((c, i) => [i, c.name]), catIdx).onchange = e => { catIdx = +e.target.value; selectLesson(0); };
     }
     function buildSideTabs() {
-      const box = $("side-tabs"); box.innerHTML = "";
-      [["white", "За белых"], ["black", "За чёрных"]].forEach(([key, label]) => {
-        const b = document.createElement("button");
-        b.className = "side-tab" + (key === side ? " active" : "");
-        b.textContent = label;
-        b.onclick = () => { side = key; buildSideTabs(); selectLesson(0); };
-        box.appendChild(b);
-      });
+      fillSelect("sel-side", [["white", "За белых"], ["black", "За чёрных"]], side).onchange = e => { side = e.target.value; selectLesson(0); };
     }
     function buildTabs() {
-      const box = $("tabs"); box.innerHTML = "";
-      lessonsOfSide().forEach((l, i) => {
-        const b = document.createElement("button");
-        b.className = "tab" + (i === current ? " active" : "");
-        b.textContent = l.title;
-        b.onclick = () => selectLesson(i);
-        box.appendChild(b);
-      });
+      fillSelect("sel-lesson", lessonsOfSide().map((l, i) => [i, l.title]), current, "Пока нет уроков").onchange = e => selectLesson(+e.target.value);
     }
 
     // ---------- Вкладки глав ----------
@@ -1768,6 +1804,7 @@
 
     // ---------- Загрузка главы: заранее считаем все позиции ----------
     function loadChapter() {
+      stopTraining();
       step = 0; lessonError = -1;
       buildChapterTabs();
       const l = lesson(), c = chapter(), moves = c ? (c.moves || []) : [];
@@ -1782,17 +1819,27 @@
 
     // ---------- Рисуем доску (CSS Grid 8×8) ----------
     function drawBoard() {
-      const st = states[step], box = $("board"), flip = side === "black";
+      const st = TR.on ? states[TR.i] : states[step], box = $("board"), flip = side === "black";
       const chk = inCheck(st) ? kingSq(st.b, st.turn) : -1;
+      const legal = TR.on && TR.sel >= 0 && !TR.busy && !TR.done ? legalMoves(st).filter(m => m.from === TR.sel) : [];
+      const tgt = {}; legal.forEach(m => tgt[m.to] = 1);
+      box.classList.toggle("train", TR.on);
       let html = "";
       for (let row = 0; row < 8; row++) {
         for (let col = 0; col < 8; col++) {
           const r = flip ? row : 7 - row, f = flip ? 7 - col : col, idx = r * 8 + f;
           let cls = "sq " + ((r + f) % 2 === 0 ? "dark" : "light");
+          // Подсветка последнего хода: клетка «откуда» и клетка «куда»
           if (st.last && (idx === st.last.from || idx === st.last.to)) cls += " hl";
           if (st.last && idx === st.last.to) cls += " moved";
           if (idx === chk) cls += " chk";
-          html += '<div class="' + cls + '">' + (st.b[idx] ? pieceHTML(st.b[idx]) : "") +
+          if (TR.on) {
+            if (idx === TR.sel) cls += " sel";
+            if (tgt[idx]) cls += " tgt" + (st.b[idx] ? " cap" : "");
+            if (idx === TR.wrong) cls += " wrong";
+            if (TR.hint.indexOf(idx) >= 0) cls += " hint";
+          }
+          html += '<div class="' + cls + '" data-i="' + idx + '">' + (st.b[idx] ? pieceHTML(st.b[idx]) : "") +
             (row === 7 ? '<span class="coord f">' + FILES[f] + '</span>' : "") +
             (col === 7 ? '<span class="coord r">' + (r + 1) + '</span>' : "") + '</div>';
         }
@@ -1800,7 +1847,17 @@
       box.innerHTML = html;
     }
 
-    // ---------- Тексты, счётчик, кнопки ----------
+    // ---------- Тексты, счётчик, итог, кнопки ----------
+    function canTrain() { const c = chapter(); return !!c && (c.moves || []).length > 0 && lessonError < 0; }
+    function setProgress(done, total, extra) {
+      $("progress").textContent = "Ход " + done + " из " + total + (extra || "");
+      $("prog-fill").style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+    }
+    function showSummary(show, l, c) {
+      const box = $("summary"), raw = ((c && c.summary) || (l && l.summary) || "").replace(/^\s*Итог:\s*/i, "");
+      if (show && raw) { box.innerHTML = "<b>Итог:</b> "; box.appendChild(document.createTextNode(raw)); box.hidden = false; }
+      else box.hidden = true;
+    }
     function render() {
       const l = lesson();
       if (!l) {
@@ -1808,14 +1865,32 @@
         $("chapter-name").textContent = "";
         $("trap-desc").textContent = ""; $("move-label").textContent = "";
         $("move-text").textContent = "В этом разделе пока нет уроков для выбранной стороны.";
-        $("progress").textContent = ""; $("moves-list").textContent = "";
-        $("btn-back").disabled = true; $("btn-next").disabled = true;
+        $("progress").textContent = ""; $("prog-fill").style.width = "0"; $("moves-list").textContent = ""; showSummary(false);
+        $("btn-back").disabled = true; $("btn-next").disabled = true; $("btn-train").disabled = true;
+        $("explain").classList.remove("training");
         drawBoard(); return;
       }
       const c = chapter(), moves = c.moves || [], multi = chaptersOf(l).length > 1;
       $("trap-title").textContent = l.title;
       $("chapter-name").textContent = multi ? "Глава " + (chIdx + 1) + (c.title ? " · " + c.title : "") : "";
       $("trap-desc").textContent = l.desc;
+      $("explain").classList.toggle("training", TR.on);
+      $("btn-train").disabled = !canTrain();
+      $("btn-train").textContent = TR.on ? "Выйти из тренировки" : "Отработать дебют";
+      $("btn-train").classList.toggle("on", TR.on);
+      const nextBtn = $("btn-next");
+      if (TR.on) {                                    // ---- режим тренировки ----
+        $("move-label").textContent = TR.label;
+        $("move-text").textContent = TR.text;
+        setProgress(TR.i, moves.length, " · тренировка");
+        let list = "";
+        for (let i = 0; i < TR.i; i++) { if (i % 2 === 0) list += (i / 2 + 1) + ". "; list += moves[i].san + " "; }
+        $("moves-list").textContent = list;
+        showSummary(TR.done, l, c);
+        $("btn-back").disabled = true; nextBtn.disabled = true;
+        nextBtn.textContent = "Следующий ход →"; nextBtn.classList.remove("btn-next-train");
+        drawBoard(); return;
+      }
       if (step === 0) {
         $("move-label").textContent = moves.length ? "Начало" : "Скоро";
         $("move-text").textContent = c.intro || (moves.length ? "Нажмите «Следующий ход», чтобы начать." : "Эта глава скоро появится.");
@@ -1825,19 +1900,90 @@
         $("move-text").textContent = m.text;
       }
       const playable = lessonError >= 0 ? lessonError : moves.length;
-      $("progress").textContent = "Ход " + step + " из " + moves.length +
-        (lessonError >= 0 ? " — ошибка в записи хода №" + (lessonError + 1) : "");
+      setProgress(step, moves.length, lessonError >= 0 ? " — ошибка в записи хода №" + (lessonError + 1) : "");
+      const atEnd = moves.length > 0 && lessonError < 0 && step >= moves.length;
+      showSummary(atEnd, l, c);
       let list = "";
       for (let i = 0; i < step; i++) { if (i % 2 === 0) list += (i / 2 + 1) + ". "; list += moves[i].san + " "; }
       $("moves-list").textContent = list;
       $("btn-back").disabled = step === 0;
-      $("btn-next").disabled = step >= playable;
+      // На последнем ходу кнопка «Следующий ход» превращается в запуск тренировки
+      nextBtn.textContent = atEnd ? "Отработать дебют →" : "Следующий ход →";
+      nextBtn.classList.toggle("btn-next-train", atEnd);
+      nextBtn.disabled = atEnd ? false : step >= playable;
       drawBoard();
     }
 
-    function nextMove() { const l = lesson(); if (!l || step >= states.length - 1) return; step++; playMove(); render(); }
-    function prevMove() { if (step === 0) return; step--; playMove(); render(); }
-    function resetBoard() { step = 0; render(); }
+    function nextMove() {
+      const l = lesson(); if (!l || TR.on) return;
+      if (canTrain() && step >= states.length - 1) { startTraining(); return; }   // конец урока → тренировка
+      if (step >= states.length - 1) return;
+      step++; playMove(); render();
+    }
+    function prevMove() { if (TR.on || step === 0) return; step--; playMove(); render(); }
+    function resetBoard() { if (TR.on) { startTraining(); return; } step = 0; render(); }
+
+    // ---------- Режим тренировки: «Отработать дебют» ----------
+    // Пользователь играет за сторону урока (lesson.side), ходы соперника доска делает сама.
+    function trMine(i) { return (i % 2 === 0) === (lesson().side === "white"); }   // i-й полуход — ваш?
+    function stopTraining() { clearTimeout(TR.timer); TR.on = false; TR.busy = false; TR.done = false; TR.sel = -1; TR.hint = []; TR.wrong = -1; }
+    function startTraining() {
+      if (!canTrain()) return;
+      stopTraining();
+      TR.on = true; TR.i = 0; TR.miss = 0; TR.hints = 0;
+      TR.label = "Тренировка";
+      TR.text = "Вы играете " + (lesson().side === "white" ? "белыми" : "чёрными") + ". Повторите ходы по памяти: нажмите на фигуру, затем на клетку." +
+        (trMine(0) ? "" : " Белые ходят первыми — смотрите, что они сыграют.");
+      render(); trOpp();
+    }
+    function trFinish(lastText) {
+      TR.done = true; TR.busy = false; TR.sel = -1; TR.hint = []; TR.label = "Дебют пройден!";
+      TR.text = (lastText ? lastText + " " : "") + (TR.hints === 0
+        ? "Отлично — все ходы сыграны по памяти без подсказок."
+        : "Вы дошли до конца. Нажмите «Сбросить» и попробуйте ещё раз — уже без подсказок.");
+      render();
+    }
+    // Ход соперника (если сейчас не ваша очередь)
+    function trOpp() {
+      clearTimeout(TR.timer);
+      const moves = chapter().moves;
+      if (!TR.on || TR.done) return;
+      if (TR.i >= moves.length) { trFinish(); return; }
+      if (trMine(TR.i)) { TR.busy = false; render(); return; }
+      TR.busy = true; render();
+      TR.timer = setTimeout(() => {
+        const mv = moves[TR.i]; TR.i++; playMove();
+        if (TR.i >= moves.length) { trFinish(mv.text); return; }
+        TR.busy = false; TR.label = "Соперник сыграл " + mv.san.replace(/[!?]+$/, ""); TR.text = mv.text + " Теперь ваш ход."; render();
+      }, 650);
+    }
+    function trClick(idx) {
+      if (!TR.on || TR.busy || TR.done) return;
+      const st = states[TR.i], p = st.b[idx];
+      if (TR.sel >= 0) {
+        const m = legalMoves(st).find(x => x.from === TR.sel && x.to === idx);
+        if (m) { trTry(m); return; }
+      }
+      TR.sel = p && p[0] === st.turn ? idx : -1;
+      drawBoard();
+    }
+    function trTry(m) {
+      const moves = chapter().moves, exp = candidates(states[TR.i], moves[TR.i].san)[0];
+      TR.sel = -1;
+      if (m.from === exp.from && m.to === exp.to) {          // верный ход
+        const mv = moves[TR.i]; TR.i++; TR.miss = 0; TR.hint = []; TR.wrong = -1; playMove();
+        if (TR.i >= moves.length) { trFinish(mv.text); return; }
+        TR.label = "Верно!"; TR.text = mv.text; render(); trOpp();
+        return;
+      }
+      TR.miss++;                                             // неверный ход — мягкая подсказка и ещё попытка
+      TR.wrong = m.to; TR.label = "Не совсем";
+      if (TR.miss === 1) TR.text = "Это не тот ход из урока. Подумайте ещё и попробуйте снова.";
+      else if (TR.miss === 2) { TR.hints++; TR.hint = [exp.from]; TR.text = "Подсказка: ходить нужно подсвеченной фигурой. Куда она должна пойти?"; }
+      else { TR.hint = [exp.from, exp.to]; TR.text = "Подсказка: подсвечены фигура и клетка, куда её нужно поставить."; }
+      render();
+      setTimeout(() => { TR.wrong = -1; if (TR.on && !TR.done) drawBoard(); }, 600);
+    }
 
     // ---------- Подсветка пункта меню при прокрутке ----------
     function initNav() {
@@ -2060,11 +2206,16 @@
     $("btn-next").onclick = nextMove;
     $("btn-back").onclick = prevMove;
     $("btn-reset").onclick = resetBoard;
-    document.addEventListener("keydown", e => { if (e.key === "ArrowRight") nextMove(); else if (e.key === "ArrowLeft") prevMove(); });
+    document.addEventListener("keydown", e => {
+      if (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;   // стрелки в списках не листают ходы
+      if (e.key === "ArrowRight") nextMove(); else if (e.key === "ArrowLeft") prevMove();
+    });
+    $("btn-train").onclick = () => { if (TR.on) { stopTraining(); step = 0; render(); } else startTraining(); };
+    $("board").addEventListener("click", e => { if (!TR.on) return; const q = e.target.closest(".sq"); if (q) trClick(+q.dataset.i); });
     $("t-hint").onclick = tHint; $("t-show").onclick = tShow; $("t-reset").onclick = () => loadTask(tCur);
     $("t-random").onclick = tRandom; $("t-new").onclick = tNew;
     $("t-prev").onclick = () => tStep(-1); $("t-next").onclick = () => tStep(1);
-    buildCatTabs(); buildSideTabs(); selectLesson(0); buildOverview(); buildTaskGroups(); loadTask(null); initNav(); probeLichess();
+    buildCatTabs(); buildSideTabs(); selectLesson(0); buildTaskGroups(); loadTask(null); initNav(); probeLichess();
 /*UI-END*/
   </script>
 </body>
