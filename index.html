@@ -21,18 +21,27 @@
        --accent — главный цвет кнопок и подсветок (приглушённый зелёный).
        ============================================================ */
     :root {
-      --bg: #151613;           /* фон страницы */
-      --side: #11120f;         /* фон левого меню */
-      --panel: #1f201c;        /* фон карточек */
-      --panel-2: #292a25;      /* фон кнопок и вложенных блоков */
-      --text: #e6e4df;         /* основной текст */
-      --muted: #9a9a92;        /* приглушённый текст */
-      --accent: #84a95a;       /* акцент (кнопки) */
+      --bg: #151613;
+      --side: #11120f;
+      --panel: #1f201c;
+      --panel-2: #292a25;
+      --glass: #1f201c;
+      --glass-border: 1px solid #34352f;
+      --text: #e6e4df;
+      --muted: #9a9a92;
+      --accent: #84a95a;
+      --accent-end: #93b86a;
       --accent-hover: #93b86a;
-      --accent-ink: #14200a;   /* цвет текста на зелёной кнопке */
-      --border: #34352f;       /* цвет рамок */
-      --sq-light: #ecd9b8;     /* светлые клетки доски */
-      --sq-dark: #b08a62;      /* тёмные клетки доски */
+      --accent-glow: rgba(132, 169, 90, 0.35);
+      --accent-ink: #14200a;
+      --graphite: #292a25;
+      --graphite-hover: #33342e;
+      --border: #34352f;
+      --border-hover: #4a4c43;
+      --sq-light: #ecd9b8;
+      --sq-dark: #b08a62;
+      --shadow-deep: 0 24px 48px rgba(0, 0, 0, 0.55);
+      --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
 
     /* ---------- Общие настройки ---------- */
@@ -43,31 +52,47 @@
       color: var(--text);
       font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       line-height: 1.6;
+      min-height: 100vh;
     }
-    section { scroll-margin-top: 16px; }
-    #lessons { margin-top: 40px; }
+    section { scroll-margin-top: 20px; }
+    #lessons { margin-top: 48px; }
     h2 { font-size: 1.5rem; font-weight: 700; }
     .sub { color: var(--muted); font-size: .95rem; }
 
     /* ---------- Кнопки ---------- */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      background: var(--accent); color: var(--accent-ink);
+      background: linear-gradient(180deg, var(--accent), var(--accent-end));
+      color: var(--accent-ink);
       border: none; padding: 12px 26px;
       font-size: 1rem; font-weight: 700; font-family: inherit;
       border-radius: 10px; cursor: pointer; text-decoration: none;
-      transition: background .15s, transform .1s;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
-    .btn:hover { background: var(--accent-hover); }
-    .btn:active { transform: scale(.97); }
+    .btn:hover {
+      background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+      box-shadow: 0 0 20px var(--accent-glow), 0 4px 14px rgba(0, 0, 0, 0.25);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: scale(0.98); }
     .btn svg { width: 14px; height: 14px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
     /* Серые кнопки под доской */
     .btn-secondary {
-      background: var(--panel-2); color: var(--text);
-      border: 1px solid var(--border); padding: 11px 8px; font-size: .9rem; font-weight: 600;
+      background: var(--graphite); color: var(--text);
+      border: 1px solid var(--border); padding: 11px 8px; font-size: 0.9rem; font-weight: 600;
+      border-radius: 10px; cursor: pointer; font-family: inherit;
+      transition: all 0.2s ease;
     }
-    .btn-secondary:hover { background: #33342e; }
-    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      background: var(--graphite-hover);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .btn-secondary:active { transform: scale(0.98); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
     /* ============================================================
        КАРКАС СТРАНИЦЫ: слева меню, справа содержимое
@@ -78,8 +103,10 @@
     /* ---------- Левое меню ---------- */
     .sidebar {
       position: sticky; top: 0; height: 100vh;
-      background: var(--side); border-right: 1px solid var(--border);
+      background: var(--side);
+      border-right: 1px solid var(--border);
       display: flex; flex-direction: column; padding: 28px 16px 24px;
+      box-shadow: var(--shadow-soft);
     }
     .brand { text-align: center; margin-bottom: 32px; }
     .brand .logo { width: 56px; height: 56px; margin: 0 auto 10px; display: block; }
@@ -89,15 +116,19 @@
     .nav a {
       display: flex; align-items: center; gap: 12px;
       color: var(--muted); text-decoration: none;
-      padding: 11px 14px; border-radius: 8px; font-size: .98rem; font-weight: 500;
-      border-left: 3px solid transparent;
+      padding: 11px 14px; border-radius: 10px; font-size: 0.98rem; font-weight: 500;
+      transition: all 0.2s ease;
     }
     .nav a svg { width: 20px; height: 20px; flex: none; }
-    .nav a:hover { background: rgba(255,255,255,.04); color: var(--text); }
-    .nav a.active { background: rgba(132,169,90,.12); color: var(--text); border-left-color: var(--accent); }
+    .nav a:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+    .nav a.active {
+      background: rgba(132, 169, 90, 0.12);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px var(--border-hover);
+    }
     .nav a.active svg { color: var(--accent); }
-    .quote { margin-top: auto; text-align: center; color: var(--muted); font-size: .88rem; padding-top: 20px; }
-    .quote::after { content: ""; display: block; width: 36px; height: 2px; background: var(--accent); margin: 12px auto 0; opacity: .6; }
+    .quote { margin-top: auto; text-align: center; color: var(--muted); font-size: 0.88rem; padding-top: 20px; }
+    .quote::after { content: ""; display: block; width: 36px; height: 2px; background: var(--accent); margin: 12px auto 0; opacity: 0.6; }
 
     /* Верхняя полоска с названием — только на телефоне */
     .m-top { display: none; }
@@ -112,12 +143,10 @@
     .hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; margin-bottom: 14px; }
     .hero h1 span { color: var(--accent); }
     .hero p { max-width: 520px; color: var(--muted); font-size: 1.05rem; margin-bottom: 26px; }
-    /* Слон на фоне шапки. Чтобы сделать его ярче или бледнее — меняйте opacity,
-       чтобы больше или меньше — height. Снизу он плавно растворяется (mask). */
     .hero > *:not(.deco) { position: relative; z-index: 1; }
     .hero .deco {
       position: absolute; right: 3%; top: -6px; height: 430px; width: auto;
-      opacity: .26; pointer-events: none; z-index: 0;
+      opacity: 0.18; pointer-events: none; z-index: 0;
       -webkit-mask-image: linear-gradient(#000 52%, transparent 96%);
       mask-image: linear-gradient(#000 52%, transparent 96%);
     }
@@ -135,51 +164,76 @@
     .cat-tile {
       background: none; border: none; cursor: pointer; font-family: inherit;
       color: var(--muted); text-align: center; padding: 0;
+      transition: all 0.2s ease;
     }
     .cat-tile .tile-ico {
       display: block; height: 76px; border-radius: 10px; padding: 8px;
-      background: linear-gradient(#d9c29b, #bf9f72); border: 2px solid transparent;
-      opacity: .75; transition: opacity .15s, border-color .15s;
+      background: linear-gradient(180deg, #d9c29b, #bf9f72); border: 2px solid transparent;
+      opacity: 0.75; transition: all 0.2s ease;
     }
     .cat-tile .tile-ico svg, .cat-tile .tile-ico img { height: 100%; width: auto; margin: 0 auto; display: block; }
-    .cat-tile .tile-name { display: block; margin-top: 8px; font-weight: 600; font-size: .95rem; }
-    .cat-tile:hover .tile-ico { opacity: 1; }
+    .cat-tile .tile-name { display: block; margin-top: 8px; font-weight: 600; font-size: 0.95rem; }
+    .cat-tile:hover .tile-ico { opacity: 1; border-color: var(--border-hover); }
     .cat-tile.active { color: var(--text); }
     .cat-tile.active .tile-ico { opacity: 1; border-color: var(--accent); }
 
     /* Переключатель «За белых / За чёрных» */
     .side-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .side-tab {
-      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px 8px; border-radius: 8px; cursor: pointer;
-      font-size: .95rem; font-weight: 600; font-family: inherit;
+      background: var(--graphite); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 8px; border-radius: 10px; cursor: pointer;
+      font-size: 0.95rem; font-weight: 600; font-family: inherit;
+      transition: all 0.2s ease;
     }
-    .side-tab:hover { color: var(--text); }
-    .side-tab.active { color: var(--text); border-color: var(--accent); background: rgba(132,169,90,.12); }
+    .side-tab:hover { color: var(--text); border-color: var(--border-hover); }
+    .side-tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(132, 169, 90, 0.12);
+      box-shadow: inset 0 0 0 1px var(--border-hover);
+    }
 
     /* Вкладки с уроками */
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
     .tab {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer;
-      font-size: .9rem; font-family: inherit;
+      background: var(--graphite); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer;
+      font-size: 0.9rem; font-family: inherit;
+      transition: all 0.2s ease;
     }
-    .tab:hover { background: #33342e; }
-    .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+    .tab:hover { background: var(--graphite-hover); border-color: var(--border-hover); }
+    .tab.active {
+      background: linear-gradient(180deg, var(--accent), var(--accent-end));
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
 
     /* Вкладки глав (появляются, если у урока больше одной главы) */
-    .chapters { margin: 0 0 14px; padding-left: 10px; border-left: 2px solid var(--border); }
-    .tab.chap { font-size: .85rem; padding: 6px 12px; background: transparent; }
-    .tab.chap.active { background: rgba(132,169,90,.16); border-color: var(--accent); color: var(--text); font-weight: 600; }
-    .tab.chap.empty { opacity: .55; }
-    .chapter-name { color: var(--accent); font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
+    .chapters { margin: 0 0 14px; padding-left: 10px; border-left: var(--glass-border); }
+    .tab.chap { font-size: 0.85rem; padding: 6px 12px; background: transparent; border: none; color: var(--muted); }
+    .tab.chap.active {
+      background: rgba(132, 169, 90, 0.16);
+      border-color: var(--accent);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .tab.chap.empty { opacity: 0.55; }
+    .chapter-name { color: var(--accent); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; }
 
     /* Сетка: слева доска, справа пояснение. На телефоне — друг под другом */
     .lesson { display: grid; grid-template-columns: minmax(0, clamp(300px, calc(100vh - 380px), 520px)) 1fr; gap: 22px; align-items: start; }
     .controls { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 8px; margin-top: 10px; }
 
     /* Блок пояснений справа */
-    .explain { background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .explain {
+      background: var(--side);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.2s ease;
+    }
     .explain h3 { font-size: 1.2rem; margin-bottom: 4px; }
     .explain .trap-desc { color: var(--muted); font-size: .93rem; margin-bottom: 16px; }
     .move-label { color: var(--accent); font-weight: 700; margin-bottom: 6px; }
@@ -188,19 +242,23 @@
     .moves-list { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: .92rem; word-spacing: 4px; }
 
     /* ============================================================
-       ШАХМАТНАЯ ДОСКА (чистый CSS Grid 8×8)
+       ШАХМАТНАЯ ДОСКА (чистый CSS Grid 8×8) — премиальный вид
        ============================================================ */
     .board {
       display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
       width: 100%; aspect-ratio: 1 / 1;
-      border-radius: 6px; overflow: hidden;
-      box-shadow: 0 6px 22px rgba(0,0,0,.45);
+      border-radius: 8px; overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
       user-select: none; -webkit-user-select: none;
+      transition: all 0.2s ease;
     }
+    .board.ok { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(132, 169, 90, 0.35); }
+    .board.bad { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(220, 40, 40, 0.5); }
     .sq { position: relative; display: flex; }
     .sq.light { background: var(--sq-light); }
     .sq.dark  { background: var(--sq-dark); }
-    .sq.hl::before { content: ""; position: absolute; inset: 0; background: rgba(155,199,0,.42); }   /* последний ход */
+    .sq.hl::before { content: ""; position: absolute; inset: 0; background: rgba(132, 169, 90, 0.25); }   /* последний ход — мягкий зелёный */
     .sq.chk { background-image: radial-gradient(circle, rgba(220,40,40,.85) 0%, rgba(220,40,40,0) 70%); }  /* шах королю */
     .pc { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
     .sq .pc { position: absolute; inset: 0; width: 100%; height: 100%; }   /* фигура занимает всю клетку */
@@ -212,62 +270,131 @@
     .sq.light .coord { color: var(--sq-dark); }
     .sq.dark  .coord { color: var(--sq-light); }
 
+    /* Выбранная фигура — мягкая подсветка */
+    .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(132, 169, 90, 0.30); }
+
+    /* Точки возможных ходов — аккуратные полупрозрачные кружки */
+    .sq.tgt::after {
+      content: ""; position: absolute; left: 42%; top: 42%; width: 16%; height: 16%;
+      border-radius: 50%; background: rgba(132, 169, 90, 0.55); pointer-events: none;
+      transition: all 0.15s ease;
+    }
+    .sq.tgt:hover::after { transform: scale(1.3); opacity: 0.85; }
+    .sq.tgt.cap::after {
+      left: 6%; top: 6%; width: 88%; height: 88%; background: none;
+      border: 3px solid rgba(132, 169, 90, 0.55); box-sizing: border-box;
+    }
+    .sq.tgt.cap:hover::after { transform: scale(1.05); }
+
+    /* Ошибочный ход — красная подсветка */
+    .sq.wrong::before { content: ""; position: absolute; inset: 0; background: rgba(220, 40, 40, 0.35); }
+
+    /* Подсказка — жёлтая подсветка */
+    .sq.hint::before { content: ""; position: absolute; inset: 0; background: rgba(240, 200, 60, 0.35); }
+
     /* ============================================================
        ПЛАТНЫЙ КУРС, ВОПРОСЫ И ДОПОЛНИТЕЛЬНЫЕ БЛОКИ
        ============================================================ */
-    .sec { margin-top: 40px; }
+    .sec { margin-top: 48px; }
     .sec > h2 { margin-bottom: 6px; }
     .sec > .sub { margin-bottom: 18px; }
 
-    /* Преимущества (3 карточки под шапкой) */
+    /* Преимущества (3 карточки под шапкой) — стекло */
     .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .feat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .feat {
+      background: var(--glass);
+      border: var(--glass-border);
+      border-radius: 14px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
+    }
     .feat svg { width: 28px; height: 28px; color: var(--accent); margin-bottom: 10px; }
     .feat h3 { font-size: 1.05rem; margin-bottom: 4px; }
-    .feat p { color: var(--muted); font-size: .93rem; }
+    .feat p { color: var(--muted); font-size: 0.93rem; }
 
-    /* «Как это работает» — три шага */
+    /* «Как это работает» — три шага — стекло */
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 8px; }
-    .step { position: relative; background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 22px 20px 20px; }
-    .step .num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(132,169,90,.16); color: var(--accent); font-weight: 800; margin-bottom: 10px; }
+    .step {
+      position: relative;
+      background: var(--glass);
+      border: var(--glass-border);
+      border-radius: 14px;
+      padding: 22px 20px 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
+    }
+    .step .num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(132, 169, 90, 0.16); color: var(--accent); font-weight: 800; margin-bottom: 10px; }
     .step h3 { font-size: 1.02rem; margin-bottom: 4px; }
-    .step p { color: var(--muted); font-size: .92rem; }
+    .step p { color: var(--muted); font-size: 0.92rem; }
 
-    /* «Что внутри» — список всех уроков по разделам (строится скриптом) */
+    /* «Что внутри» — список всех уроков по разделам (строится скриптом) — стекло */
     .overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .ov-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .ov-card {
+      background: var(--glass);
+      border: var(--glass-border);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
+    }
     .ov-card h3 { font-size: 1.1rem; margin-bottom: 6px; }
-    .ov-card p { color: var(--muted); font-size: .93rem; margin-bottom: 14px; }
+    .ov-card p { color: var(--muted); font-size: 0.93rem; margin-bottom: 14px; }
     .ov-btn { background: none; border: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
     .ov-btn:hover { color: var(--accent-hover); }
 
-    /* Частые вопросы */
-    .faq details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+    /* Частые вопросы — стекло */
+    .faq details {
+      background: var(--glass);
+      border: var(--glass-border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
+    }
     .faq summary { cursor: pointer; padding: 16px 18px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
     .faq summary::-webkit-details-marker { display: none; }
     .faq summary::after { content: "+"; color: var(--accent); font-size: 1.3rem; line-height: 1; }
     .faq details[open] summary::after { content: "–"; }
     .faq details p { padding: 0 18px 16px; color: var(--muted); }
 
-    /* Платный курс */
+    /* Платный курс — стекло */
     .course { padding: 32px; }
     .course-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: center; }
     .course h2 { margin-bottom: 4px; }
-    .buy { background: var(--side); border: 1px solid var(--border); border-radius: 12px; padding: 24px; text-align: center; }
+    .buy {
+      background: var(--glass);
+      border: var(--glass-border);
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
+    }
     .buy .btn { width: 100%; }
     .course ul { list-style: none; margin: 16px 0 6px; }
     .course li { padding: 6px 0 6px 28px; position: relative; }
     .course li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
     .price { font-size: 2.2rem; font-weight: 800; margin-bottom: 4px; }
-    .price-note { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+    .price-note { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
 
     /* ============================================================
        ПОДВАЛ САЙТА
        ============================================================ */
-    footer { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; }
+    footer { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
     .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
     footer h4 { color: var(--text); margin-bottom: 6px; }
-    .copyright { margin-top: 18px; text-align: center; font-size: .8rem; }
+    .copyright { margin-top: 18px; text-align: center; font-size: 0.8rem; }
 
     /* ============================================================
        АДАПТИВНОСТЬ
@@ -287,62 +414,69 @@
     .lsel > span { display: block; font-size: .72rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 4px 2px; }
     .lsel select {
       width: 100%; font: inherit; font-size: 16px; font-weight: 600; color: var(--text);
-      background-color: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      background-color: var(--graphite); border: 1px solid var(--border); border-radius: 10px;
       padding: 9px 28px 9px 10px; cursor: pointer; text-overflow: ellipsis;
       -webkit-appearance: none; appearance: none;
       background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23a7a99f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
       background-repeat: no-repeat; background-position: right 10px center;
+      transition: all 0.2s ease;
     }
-    .lsel select:hover { border-color: #4a4c43; }
-    .lsel select:focus { outline: none; border-color: var(--accent); }
-    .lsel select:disabled { opacity: .6; cursor: default; }
-    .lsel option { background: var(--panel-2); color: var(--text); }
+    .lsel select:hover { border-color: var(--border-hover); }
+    .lsel select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+    .lsel select:disabled { opacity: 0.6; cursor: default; }
+    .lsel option { background: var(--graphite); color: var(--text); }
 
     /* Заголовок пояснения: название урока + счётчик «Ход 3 из 8» и полоса прогресса */
     .exp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
     .exp-head h3 { margin: 0; }
-    .pill { flex: none; background: rgba(132,169,90,.14); border: 1px solid rgba(132,169,90,.4); color: var(--accent); border-radius: 999px; padding: 3px 11px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
-    .prog-bar { height: 4px; background: var(--panel-2); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
-    .prog-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .25s; }
+    .pill { flex: none; background: rgba(104,193,75,.14); border: 1px solid rgba(104,193,75,.4); color: var(--accent); border-radius: 999px; padding: 3px 11px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    .prog-bar { height: 4px; background: var(--graphite); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+    .prog-bar i { display: block; height: 100%; width: 0; background: linear-gradient(180deg, var(--accent), var(--accent-end)); border-radius: 4px; transition: width .25s; }
 
-    /* Итог урока (виден на последнем ходу) */
-    .summary { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(132,169,90,.12); border: 1px solid rgba(132,169,90,.45); font-size: .96rem; }
+    /* Итог урока (виден на последнем ходу) — стекло */
+    .summary {
+      margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(132,169,90,.12); border: 1px solid rgba(132,169,90,.45);
+      font-size: 0.96rem; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      transition: all 0.2s ease;
+    }
     .summary b { color: var(--accent); }
     .summary[hidden] { display: none; }
 
     /* Кнопка тренировки и режим тренировки */
     .controls .btn-train { grid-column: 1 / -1; }
     .btn-train.on { background: transparent; color: var(--text); border: 1px solid var(--accent); }
-    .btn-next-train { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+    .btn-next-train { background: linear-gradient(180deg, var(--accent), var(--accent-end)); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
     .explain.training { border-color: var(--accent); }
     .board.train .sq { cursor: pointer; }
     .board.train .sq .pc { pointer-events: none; }
 
     /* ---------- ЗАДАЧИ ---------- */
     .tgroups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-    .tgroup { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px 10px; cursor: pointer; font: inherit; font-weight: 700; font-size: .92rem; text-align: center; }
-    .tgroup.active { border-color: var(--accent); color: var(--accent); background: rgba(132,169,90,.12); }
+    .tgroup {
+      background: var(--graphite); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 12px 10px; cursor: pointer; font: inherit;
+      font-weight: 700; font-size: 0.92rem; text-align: center;
+      transition: all 0.2s ease;
+    }
+    .tgroup:hover:not(.active) { border-color: var(--border-hover); background: var(--graphite-hover); }
+    .tgroup.active { border-color: var(--accent); color: var(--accent); background: rgba(104,193,75,.12); box-shadow: 0 0 12px var(--accent-glow); }
     .tchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .tchip { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-    .tchip.active { border-color: var(--accent); color: var(--accent); }
-    .tchip.done { background: var(--accent); border-color: var(--accent); color: #151613; }
-    .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(132,169,90,.55); }
-    .sq.tgt::after { content: ""; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: rgba(20,20,20,.35); pointer-events: none; }
-    .sq.tgt.cap::after { left: 6%; top: 6%; width: 88%; height: 88%; background: none; border: 4px solid rgba(20,20,20,.35); box-sizing: border-box; }
-    .sq.wrong::before { content: ""; position: absolute; inset: 0; background: rgba(220,40,40,.55); }
-    .sq.hint::before { content: ""; position: absolute; inset: 0; background: rgba(240,200,60,.55); }
+    .tchip { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; transition: all 0.2s ease; }
+    .tchip.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    .tchip.done { background: linear-gradient(180deg, var(--accent), var(--accent-end)); border-color: var(--accent); color: #14200a; }
     .tboard .sq { cursor: pointer; }
     .tboard .sq .pc { pointer-events: none; }
-    .tmsg { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); font-size: .95rem; margin-bottom: 14px; }
-    .tmsg.ok { border-color: var(--accent); color: var(--text); background: rgba(132,169,90,.12); }
-    .tmsg.bad { border-color: #b24a4a; color: var(--text); background: rgba(178,74,74,.12); }
+    .tmsg { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); font-size: 0.95rem; margin-bottom: 14px; }
+    .tmsg.ok { border-color: var(--accent); color: var(--text); background: rgba(132,169,90,.12); box-shadow: 0 0 12px var(--accent-glow); }
+    .tmsg.bad { border-color: rgba(220,40,40,.5); color: var(--text); background: rgba(220,40,40,.12); }
     .tbtns { display: flex; flex-wrap: wrap; gap: 8px; }
     /* Фильтры задач: тема и сложность */
     .tfilter-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-    .tflabel { flex: none; width: 84px; padding-top: 9px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .tflabel { flex: none; width: 84px; padding-top: 9px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
     .tfilter { flex: 1; min-width: 0; }
 
-    /* Тема — сетка карточек-плиток */
+    /* Тема — сетка карточек-плиток — стекло */
     #tgroups {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -354,12 +488,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+      background: var(--glass);
+      border: var(--glass-border);
       color: var(--text);
-      border-radius: 10px;
+      border-radius: 14px;
       padding: 12px 14px;
-      font-size: .95rem;
+      font-size: 0.95rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -367,17 +501,20 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: all .15s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-deep);
+      transition: all 0.2s ease;
     }
     #tgroups .tgroup:hover:not(.active) {
-      border-color: var(--accent);
-      background: #33342e;
+      border-color: var(--border-hover);
+      background: var(--graphite-hover);
     }
     #tgroups .tgroup.active {
-      background: var(--accent);
+      background: linear-gradient(180deg, var(--accent), var(--accent-end));
       border-color: var(--accent);
       color: var(--accent-ink);
-      box-shadow: 0 0 12px rgba(132, 169, 90, .35);
+      box-shadow: 0 0 12px var(--accent-glow);
     }
     #tgroups .tgroup .theme-icon {
       font-size: 1.15rem;
@@ -397,15 +534,15 @@
     #tlevels .tgroup {
       flex: 1;
       border: none;
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 10px 8px;
-      font-size: .9rem;
+      font-size: 0.9rem;
       font-weight: 600;
       font-family: inherit;
       background: transparent;
       color: var(--muted);
       cursor: pointer;
-      transition: all .15s ease;
+      transition: all 0.2s ease;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -414,13 +551,13 @@
     }
     #tlevels .tgroup:hover:not(.active) {
       color: var(--text);
-      background: rgba(255,255,255,.04);
+      background: rgba(255, 255, 255, 0.04);
     }
     #tlevels .tgroup.active {
-      background: var(--accent);
-      color: #141a17;
+      background: linear-gradient(180deg, var(--accent), var(--accent-end));
+      color: var(--accent-ink);
       font-weight: 700;
-      box-shadow: 0 0 12px rgba(132, 169, 90, .35);
+      box-shadow: 0 0 12px var(--accent-glow);
     }
     #tlevels .tgroup .level-dot {
       width: 8px;
@@ -432,41 +569,59 @@
     #tlevels .tgroup .level-dot.mid { background: #e5a542; }
     #tlevels .tgroup .level-dot.hard { background: #b24a4a; }
     #tlevels .tgroup .level-dot.any { background: var(--muted); }
-    /* Правая карточка задачи */
+    /* Правая карточка задачи — стекло */
     .tpanel h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
     .tdot { flex: none; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; }
     .tdot.w { background: #f6f1e6; border: 2px solid #8a8a84; }
     .tdot.b { background: #2e2e2c; border: 2px solid #8a8a84; }
-    .tmeta { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+    .tmeta { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
     .tmeta b { color: var(--text); font-weight: 600; }
-    .tmeta .sep { margin: 0 8px; opacity: .6; }
-    .tmeta .rt { opacity: .8; }
+    .tmeta .sep { margin: 0 8px; opacity: 0.6; }
+    .tmeta .rt { opacity: 0.8; }
     .tpanel .tmsg { min-height: 3.4em; }
     .tmsg .no { color: var(--muted); }
     /* Главная кнопка — «Следующая задача»; «Показать решение» — тихая ссылка */
-    .tnext { width: 100%; padding: 15px 20px; font-size: 1.08rem; box-shadow: 0 4px 16px rgba(132,169,90,.28); }
+    .tnext {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.08rem;
+      background: linear-gradient(180deg, var(--accent), var(--accent-end));
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 16px rgba(132, 169, 90, 0.28);
+    }
+    .tnext:hover {
+      background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+      box-shadow: 0 0 20px var(--accent-glow), 0 4px 16px rgba(132, 169, 90, 0.28);
+      transform: translateY(-1px);
+    }
+    .tnext:active { transform: scale(0.98); }
     .tnext.pulse { animation: tpulse 1s ease-out 2; }
-    @keyframes tpulse { 0% { box-shadow: 0 0 0 0 rgba(132,169,90,.65); } 100% { box-shadow: 0 0 0 16px rgba(132,169,90,0); } }
+    @keyframes tpulse { 0% { box-shadow: 0 0 0 0 rgba(132, 169, 90, 0.65); } 100% { box-shadow: 0 0 0 16px rgba(132, 169, 90, 0); } }
     .trow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .tghost { display: block; margin: 10px auto 0; padding: 6px 10px; background: none; border: none; color: var(--muted); font: inherit; font-size: .84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .tghost { display: block; margin: 10px auto 0; padding: 6px 10px; background: none; border: none; color: var(--muted); font: inherit; font-size: 0.84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; transition: all 0.2s ease; }
     .tghost:hover { color: var(--text); }
     .tghost.armed { color: #e0a0a0; }
-    .tghost:disabled { opacity: .4; cursor: not-allowed; }
+    .tghost:disabled { opacity: 0.4; cursor: not-allowed; }
     .tstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-    .tstat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: .92rem; color: var(--muted); }
+    .tstat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; color: var(--muted); }
     .tstat b { color: var(--text); font-size: 1.15rem; margin-left: 2px; }
-    .tstat small { margin-left: 4px; font-size: .78rem; opacity: .8; }
+    .tstat small { margin-left: 4px; font-size: 0.78rem; opacity: 0.8; }
     .tnote { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .tlabel { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
-    .tmoves { font-family: ui-monospace, Menlo, monospace; font-size: .92rem; line-height: 1.75; max-height: 7.4em; overflow-y: auto; word-spacing: 3px; }
+    .tlabel { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+    .tmoves { font-family: ui-monospace, Menlo, monospace; font-size: 0.92rem; line-height: 1.75; max-height: 7.4em; overflow-y: auto; word-spacing: 3px; }
     .tmoves .me { color: var(--text); font-weight: 600; }
     .tmoves .opp { color: var(--muted); }
-    .tmoves .no { color: var(--muted); opacity: .75; }
+    .tmoves .no { color: var(--muted); opacity: 0.75; }
     /* Выбор фигуры при превращении пешки */
-    .tpromo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+    .tpromo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; color: var(--muted); font-size: 0.9rem; }
     .tpromo[hidden] { display: none; }
-    .tpromo button { width: 46px; height: 46px; padding: 2px; border-radius: 10px; border: 1px solid var(--border); background: var(--sq-light); cursor: pointer; }
-    .tpromo button:hover { border-color: var(--accent); }
+    .tpromo button { width: 46px; height: 46px; padding: 2px; border-radius: 10px; border: 1px solid var(--border); background: var(--graphite); cursor: pointer; transition: all 0.2s ease; }
+    .tpromo button:hover { border-color: var(--accent); background: var(--graphite-hover); }
     .tpromo .pc { display: block; width: 100%; height: 100%; }
     @media (max-width: 600px) {
       .tfilter-row { flex-direction: column; gap: 6px; }
@@ -488,10 +643,11 @@
         position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 20;
         flex-direction: row; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
         border-right: none; border-top: 1px solid var(--border);
+        background: var(--side);
       }
       .brand, .quote { display: none; }
       .nav { flex-direction: row; width: 100%; gap: 4px; }
-      .nav a { flex: 1; flex-direction: column; gap: 2px; font-size: .72rem; padding: 6px 4px; border-left: none; border-radius: 8px; justify-content: center; }
+      .nav a { flex: 1; flex-direction: column; gap: 2px; font-size: .72rem; padding: 6px 4px; border-left: none; border-radius: 8px; justify-content: center; transition: all 0.2s ease; }
       .m-top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--side); font-weight: 700; }
       .m-top svg { width: 28px; height: 28px; }
       .m-top span { color: var(--accent); }
@@ -499,7 +655,7 @@
       .hero { padding: 32px 0 26px; min-height: 62vh; }
       .course { padding: 20px; }
       .sec { margin-top: 30px; }
-      .hero .deco { height: 300px; right: -4%; opacity: .16; }
+      .hero .deco { height: 300px; right: -4%; opacity: 0.14; }
       .card { padding: 14px; }
       .card-head .sub, .trap-desc, .moves-list { display: none; }
       .card-head { margin-bottom: 10px; }
@@ -996,21 +1152,40 @@
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Двухконная защита",
+                intro: "Чёрные не защищают пешку e5 слоном на c5, а выводят коня на f6. Это острая игра: белые нападают на f7 конём Ng5, а чёрные ломают центр ходом d5.",
+                summary: "Центр вскрыт, у обеих сторон активные фигуры. Белые давят на f7, чёрные защищаются и контратакуют.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые занимают центр." },
+                  { san: "e5",   text: "Чёрные отвечают симметрично." },
+                  { san: "Nf3",  text: "Конь развивается и атакует пешку e5." },
+                  { san: "Nc6",  text: "Конь защищает пешку." },
+                  { san: "Bc4",  text: "Слон наступает на слабое поле f7." },
+                  { san: "Nf6",  text: "Двухконная защита: вместо Bc5 чёрные выводят коня на f6 и готовят d5." },
+                  { san: "Ng5",  text: "Белые нападают на поле f7 и мешают чёрным спокойно рокироваться." },
+                  { san: "d5",   text: "Чёрные ломают центр белых и избавляются от давления на f7." },
+                  { san: "exd5", text: "Белые берут пешку." },
+                  { san: "Nxd5", text: "Конь берёт пешку и встаёт в центр." },
+                  { san: "d4",   text: "Белые снова занимают центр двумя пешками. Игра острая." }
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Венгерская защита",
+                intro: "Чёрные не играют Bc5, а выводят слона на e7. Позиция спокойная, без осложнений: обе стороны развиваются и готовятся к рокировке.",
+                summary: "Равная позиционная партия. Обе стороны рокировались, центр укреплён. Идёт спокойная борьба за инициативу.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые занимают центр." },
+                  { san: "e5",   text: "Чёрные отвечают симметрично." },
+                  { san: "Nf3",  text: "Конь развивается и атакует пешку e5." },
+                  { san: "Nc6",  text: "Конь защищает пешку." },
+                  { san: "Bc4",  text: "Слон наступает на слабое поле f7." },
+                  { san: "Be7",  text: "Венгерская защита: слон становится на e7. Позиция спокойная, без острых осложнений." },
+                  { san: "d3",   text: "Белые укрепляют центр и открывают дорогу слону f1." },
+                  { san: "d6",   text: "Чёрные поддерживают центр и открывают дорогу своему слону f8." },
+                  { san: "O-O",  text: "Белые рокируются." },
+                  { san: "Nf6",  text: "Чёрные развивают коня." },
+                  { san: "Nc3",  text: "Белые развивают коня и готовятся к игре в центре." },
+                  { san: "O-O",  text: "Чёрные тоже рокируются. Равная позиционная партия." }
                 ]
               }
             ]
@@ -1040,21 +1215,46 @@
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Защита Стейница",
+                intro: "Чёрные пассивно защищают пешку e5 ходом d6 и закрывают своего чернопольного слона. Белые сразу захватывают центр ходом d4, спокойно развивают фигуры (Nc3, O-O, Re1) и получают комфортный перевес в пространстве.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",  text: "Белые занимают центр." },
+                  { san: "e5",  text: "Чёрные отвечают симметрично." },
+                  { san: "Nf3", text: "Конь развивается и атакует пешку e5." },
+                  { san: "Nc6", text: "Конь защищает пешку." },
+                  { san: "Bb5", text: "Слон давит на коня c6, который защищает пешку e5." },
+                  { san: "d6",  text: "Чёрные пассивно защищают пешку e5 и закрывают своего чернопольного слона." },
+                  { san: "d4",  text: "Белые сразу захватывают центр пешкой d4." },
+                  { san: "Bd7", text: "Слон защищает коня c6 и готовит размен на c6." },
+                  { san: "Nc3", text: "Конь развивается и защищает пешку e4." },
+                  { san: "Nf6", text: "Чёрные развивают коня и атакуют пешку e4." },
+                  { san: "O-O", text: "Белые рокируются: король в безопасности, ладья вышла в игру." },
+                  { san: "Be7", text: "Чёрные готовятся к рокировке." },
+                  { san: "Re1", text: "Ладья занимает линию e и поддерживает центр." },
+                  { san: "O-O", text: "Чёрные тоже рокируются." },
+                  { san: "Bxc6", text: "Белые разменивают слона на коня c6 и укрепляют давление." },
+                  { san: "Bxc6", text: "Чёрные берут слоном. Белые получили комфортный перевес в пространстве." }
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Ранний выпад слона",
+                intro: "Один из самых популярных ответов на Lichess. Белые подготавливают мощный пешечный центр ходом c3, затем бьют по центру d4 с темпом, нападая на слона c5, и после разменов получают сильный центр и быстрое развитие.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые занимают центр." },
+                  { san: "e5",   text: "Чёрные отвечают симметрично." },
+                  { san: "Nf3",  text: "Конь развивается и атакует пешку e5." },
+                  { san: "Nc6",  text: "Конь защищает пешку." },
+                  { san: "Bb5",  text: "Слон давит на коня c6." },
+                  { san: "Bc5",  text: "Слон нападает на пешку e4 — популярный ответ любителей на Lichess." },
+                  { san: "c3",   text: "Белые готовят мощный пешечный центр c3–d4." },
+                  { san: "Nf6",  text: "Чёрные развивают коня и атакуют пешку e4." },
+                  { san: "d4",   text: "Белые бьют по центру с темпом, нападая на слона c5." },
+                  { san: "exd4", text: "Чёрные берут пешку." },
+                  { san: "cxd4", text: "Белые берут обратно и получают сильный центр." },
+                  { san: "Bb4+", text: "Слон даёт шах и связывает коня c3." },
+                  { san: "Bd2",  text: "Белые отбивают шах и готовятся к размену слонов." },
+                  { san: "Bxd2+", text: "Чёрные меняют слонов." },
+                  { san: "Nbxd2", text: "Конь берёт слона. У белых сильный центр и быстрое развитие." }
                 ]
               }
             ]
@@ -1182,21 +1382,49 @@
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Симметричное развитие",
+                intro: "Самый массовый сценарий на Lichess. Чёрные предлагают размен чернопольных слонов ходом Bd6. Белые не меняются сами, а отходят на g3 (чтобы при взятии Bxg3 открыть линию h для ладьи), выстраивают крепкую пирамиду c3–d4–e3 и ставят слона на атакующую диагональ d3.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "d4",   text: "Белые начинают с ферзевой пешки и занимают центр." },
+                  { san: "d5",   text: "Чёрные отвечают симметрично." },
+                  { san: "Nf3",  text: "Конь развивается и следит за центром." },
+                  { san: "Nf6",  text: "Чёрные развивают коня." },
+                  { san: "Bf4",  text: "Фирменный ход: после него уже получилась Лондонская система! Слон выходит до того, как закроется пешкой e3." },
+                  { san: "e3",   text: "Пешка поддерживает центр и открывает дорогу слону f1." },
+                  { san: "e6",   text: "Чёрные открывают дорогу слону f8." },
+                  { san: "Bd6",  text: "Чёрные предлагают размен чернопольных слонов." },
+                  { san: "Bg3",  text: "Белые не меняются сами, а отходят на g3 — при взятии Bxg3 откроется линия h для ладьи." },
+                  { san: "O-O",  text: "Чёрные рокируются." },
+                  { san: "Nbd2", text: "Второй конь выходит в игру." },
+                  { san: "c5",   text: "Чёрные атакуют центр белых." },
+                  { san: "c3",   text: "Белые выстраивают крепкую пирамиду c3–d4–e3." },
+                  { san: "Nc6",  text: "Чёрные развивают коня." },
+                  { san: "Bd3",  text: "Слон встаёт на атакующую диагональ d3." }
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Ловушка с ферзём на b2",
+                intro: "Популярная ловушка из блица на Lichess! Чёрные жадно забирают пешку b2 ферзем, но белые играют Nb5 с угрозой вилки Nc7+ и зажимают черного ферзя, получая огромный перевес в развитии и атаку.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "d4",   text: "Белые начинают с ферзевой пешки." },
+                  { san: "Nf6",  text: "Чёрные развивают коня." },
+                  { san: "Bf4",  text: "Слон выходит на активную диагональ." },
+                  { san: "c5",   text: "Чёрные атакуют центр белых." },
+                  { san: "e3",   text: "Пешка поддерживает центр." },
+                  { san: "Qb6",  text: "Ферзь нападает на пешку b2." },
+                  { san: "Nc3",  text: "Конь развивается и поддерживает центр." },
+                  { san: "cxd4", text: "Чёрные берут пешку d4." },
+                  { san: "exd4", text: "Белые берут обратно пешкой." },
+                  { san: "Qxb2", text: "Чёрные жадно забирают пешку b2 ферзем." },
+                  { san: "Nb5",  text: "Белые играют Nb5 с угрозой вилки Nc7+ и зажимают черного ферзя." },
+                  { san: "Nd5",  text: "Конь отбивается от атаки на поле b5." },
+                  { san: "Bd2",  text: "Слон выходит и прикрывает пешку b2, готовя ход Rb1." },
+                  { san: "a6",   text: "Чёрные гнут коня с поля b5." },
+                  { san: "Rb1",  text: "Ладья атакует ферзя и вынуждает его бежать дальше." },
+                  { san: "Qxa2", text: "Ферзь берёт пешку a2, но оказывается зажатым в углу доски." },
+                  { san: "Nc3",  text: "Конь возвращается и нападает на ферзя на поле a2." },
+                  { san: "Nxc3", text: "Чёрные берут коня." },
+                  { san: "Bxc3", text: "Слон берёт коня. У белых огромный перевес в развитии и атака." }
                 ]
               }
             ]
@@ -1226,21 +1454,89 @@
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Гамбит Морра",
+                intro: "Белые жертвуют пешку ходом 2. d4 и 3. c3, чтобы с темпом вывести коня на c3, захватить открытые линии d и c ладьями (Rd1, Rac1) и нацелить слонов на королевский фланг. Чёрные строят плотную пешечную структуру (e6, a6, b5), переводят коня через e7 на g6 и захватывают активный форпост на c4 с нападением на слона e3.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые начинают с самого популярного хода." },
+                  { san: "c5",   text: "Сицилианская защита! Вы боретесь за центр с фланга, пешкой c5." },
+                  { san: "d4",   text: "Белые жертвуют пешку, чтобы вскрыть центр и ускорить развитие." },
+                  { san: "cxd4", text: "Вы берёте центральную пешку." },
+                  { san: "c3",   text: "Белые предлагают ещё одну пешку, чтобы снова взять в центре с темпом." },
+                  { san: "dxc3", text: "Вы принимаете гамбит и забираете вторую пешку." },
+                  { san: "Nxc3", text: "Белый конь встаёт в центр с ударом по позиции чёрных." },
+                  { san: "Nc6",  text: "Вы развиваете коня и готовите удар e5." },
+                  { san: "Bc4",  text: "Белый слон нацелен на слабое поле f7." },
+                  { san: "e6",   text: "Вы укрепляете центр и открываете дорогу своему слону." },
+                  { san: "Nf3",  text: "Белый конь развивается и готовит рокировку." },
+                  { san: "a6",   text: "Вы предотвращаете Nb5 и готовите разгром на фланге b5." },
+                  { san: "O-O",  text: "Белые рокируются, король в безопасности." },
+                  { san: "Nge7", text: "Конь готовится перескочить через e7 на активное поле g6." },
+                  { san: "Qe2",  text: "Ферзь поддерживает центр и соединяет ладьи." },
+                  { san: "Ng6",  text: "Конь выходит на агрессивную позицию, нацеливаясь на e4 и f4." },
+                  { san: "Rd1",  text: "Ладья занимает открытую линию d и давит на центр чёрных." },
+                  { san: "Be7",  text: "Слон развивается и готовит рокировку." },
+                  { san: "Be3",  text: "Белый слон смотрит на f7 и контролирует центр." },
+                  { san: "b5",   text: "Вы начинаете нападение на фланге, отвоевывая пространство." },
+                  { san: "Bb3",  text: "Слон отходит, сохраняя давление на фланг." },
+                  { san: "O-O",  text: "Вы рокируетесь, король в безопасности." },
+                  { san: "Rac1", text: "Ладья подключается к линии c и усиливает давление." },
+                  { san: "Na5",  text: "Конь нападает на слона b3, заставляя его отходить." },
+                  { san: "Bc2",  text: "Слон отходит на безопасную диагональ." },
+                  { san: "Nc4",  text: "Конь захватывает сильный форпост и нападает на слона e3." }
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Вариант Алапина",
+                intro: "Белые готовят мощный пешечный центр ходом 2. c3, но чёрные сразу атакуют пешку e4 конём (2...Nf6) и подрывают центр ходом 6...d6. Белые получают изолированную ферзевую пешку на d4, но взамен захватывают инициативу: ставят слона на e5, переводят коня на сильный форпост d6 (21. Nd6) и подключают ладью по третьему ряду (24. Re3). Чёрные надёжно блокируют центр, сдваивают ладьи по линии d (Rd7, Rfd8) и перегруппировывают коня на g6 для контригры против пешки e5.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые начинают с самого популярного хода." },
+                  { san: "c5",   text: "Сицилианская защита! Вы боретесь за центр с фланга." },
+                  { san: "c3",   text: "Белые готовят мощный пешечный центр d4." },
+                  { san: "Nf6",  text: "Вы сразу атакуете пешку e4 конём." },
+                  { san: "e5",   text: "Белые оттесняют коня и захватывают пространство в центре." },
+                  { san: "Nd5",  text: "Конь атакует центр с поля d5." },
+                  { san: "d4",   text: "Белые строят мощный пешечный центр." },
+                  { san: "cxd4", text: "Вы разменяете центральные пешки." },
+                  { san: "Nf3",  text: "Белый конь развивается и защищает центр." },
+                  { san: "Nc6",  text: "Конь развивается и защищает пешку d4." },
+                  { san: "cxd4", text: "Белые берут обратно, получая изолированную ферзевую пешку на d4." },
+                  { san: "d6",   text: "Вы подрываете центр и блокируете пешку d4." },
+                  { san: "Bc4",  text: "Белый слон нацелен на f7." },
+                  { san: "Nb6",  text: "Конь отбивается и готовит размен на c6." },
+                  { san: "Bb5",  text: "Белый слон давит на коня c6, защищающего центр." },
+                  { san: "dxe5", text: "Вы ломаете центр и открываете линию для своего слона." },
+                  { san: "Nxe5", text: "Конь забирает пешку с темпом, нападая на слона c5." },
+                  { san: "Bd7",  text: "Слон готовит размен и защищает позицию." },
+                  { san: "Nxd7", text: "Белые разменовывают коня на слона." },
+                  { san: "Qxd7", text: "Ферзь берёт коня и встаёт в центр доски." },
+                  { san: "Nc3",  text: "Белый конь развивается и контролирует центр." },
+                  { san: "e6",   text: "Вы укрепляете позицию и защищаете центр." },
+                  { san: "O-O",  text: "Белые рокируются, король в безопасности." },
+                  { san: "a6",   text: "Вы готовите b5 и гнёте слона с поля b5." },
+                  { san: "Bxc6", text: "Белые разменовывают слона на коня c6." },
+                  { san: "Qxc6", text: "Ферзь берёт слона и занимает активную позицию." },
+                  { san: "Re1",  text: "Ладья занимает линию e и давит на центр." },
+                  { san: "Be7",  text: "Слон развивается и готовит рокировку." },
+                  { san: "Qg4",  text: "Ферзь давит на поле g7 и создаёт угрозы." },
+                  { san: "Bf6",  text: "Слон блокирует давление на f7 и защищает позицию." },
+                  { san: "Ne4",  text: "Конь выходит в центр, нацеливаясь на f6." },
+                  { san: "Nd5",  text: "Конь возвращается в центр и противостоит коню e4." },
+                  { san: "Bf4",  text: "Белый слон развивается и контролирует центр." },
+                  { san: "O-O",  text: "Вы рокируетесь, король в безопасности." },
+                  { san: "Be5",  text: "Слон давит на коня f6." },
+                  { san: "Bxe5", text: "Вы берёте слона, снимая давление с f6." },
+                  { san: "dxe5", text: "Пешка берёт слона и открывает линию e." },
+                  { san: "Rad8", text: "Ладья занимает линию d и усиливает давление." },
+                  { san: "Rad1", text: "Ладья встаёт на d1 для поддержки центра." },
+                  { san: "Ne7",  text: "Конь перегруппировывается для контригры." },
+                  { san: "Nd6",  text: "Белый конь занимает сильный форпост на d6." },
+                  { san: "Rd7",  text: "Ладья подключается к линии d, сдваиваясь с другой ладьёй." },
+                  { san: "h4",   text: "Белые начинают атаку на королевском фланге." },
+                  { san: "Ng6",  text: "Конь перегруппировывается для контригры против пешки e5." },
+                  { san: "Qd4",  text: "Ферзь давит на центр и создаёт угрозы." },
+                  { san: "h5",   text: "Вы срываете атаку белых на фланге, отодвигая пешки." },
+                  { san: "Re3",  text: "Ладья подключается к атаке по третьему ряду." },
+                  { san: "Rfd8", text: "Ладья занимает линию d. Ладьи сдвоены, позиция чёрных надёжна и готова к контригры." }
                 ]
               }
             ]
@@ -1270,21 +1566,63 @@
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Разменный (3. exd5)",
+                intro: "Белые размениваются в центре (3. exd5) и спокойно развивают фигуры. Вы успеваете вывести слона на g4 до хода e6, затем после 12. Bxf6 gxf6 укрепляете центр пешками (f6–e6–d5), а после размена слонов на g6 получаете открытую линию h и крепкий центр для контригры.",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые начинают с самого популярного хода." },
+                  { san: "c6",   text: "Защита Каро-Канн: вы готовите ход d5 с надёжной опорой." },
+                  { san: "d4",   text: "Белые занимают центр двумя пешками." },
+                  { san: "d5",   text: "Вы оспариваете центр. Пешка d5 защищена пешкой c6." },
+                  { san: "exd5", text: "Белые размениваются в центре и упрощают позицию." },
+                  { san: "cxd5", text: "Вы берёте обратно, восстанавливая пешечную структуру." },
+                  { san: "Nf3",  text: "Белый конь развивается и готовит игру." },
+                  { san: "Nc6",  text: "Вы развиваете коня и поддерживаете центр." },
+                  { san: "Be2",  text: "Белый слон выходит и готовит рокировку." },
+                  { san: "Bg4",  text: "Вы выводите слона на активную диагональ до хода e6." },
+                  { san: "O-O",  text: "Белые рокируются, король в безопасности." },
+                  { san: "e6",   text: "Вы закрываете линию слона на g4 и укрепляете центр." },
+                  { san: "c3",   text: "Белые готовят d4 и укрепляют центр." },
+                  { san: "Bd6",  text: "Чернопольный слон выходит на активную позицию." },
+                  { san: "Bg5",  text: "Белый слон давит на коня f6." },
+                  { san: "Nf6",  text: "Вы развиваете коня и защищаете пешку d5." },
+                  { san: "Nbd2", text: "Второй конь белых выходит в игру." },
+                  { san: "O-O",  text: "Вы рокируетесь, король в безопасности." },
+                  { san: "h3",   text: "Белые готовят отогнать слона с поля g4." },
+                  { san: "Bh5",  text: "Слон уходит на безопасную диагональ." },
+                  { san: "Re1",  text: "Ладья занимает линию e." },
+                  { san: "Qc7",  text: "Ферзь занимает активную позицию и готовит контригру." },
+                  { san: "Bxf6", text: "Белые меняют коней." },
+                  { san: "gxf6", text: "Вы берёте пешкой и укрепляете центр пешками f6–e6–d5." },
+                  { san: "Nh4",  text: "Белый конь нападает на слона g6." },
+                  { san: "Bg6",  text: "Вы отступаете на активную диагональ." },
+                  { san: "Nxg6", text: "Белые разменовываются на g6." },
+                  { san: "hxg6", text: "Вы берёте пешкой, открывая линию h для ладьи. Крепкий центр и контригра." }
                 ]
               },
               {
-                title: "",   // название главы (можно оставить пустым)
-                intro: "",   // текст до первого хода
+                title: "Классический (4...Bf5)",
+                intro: "Вы сразу выводите белопольного слона на активную диагональ (4...Bf5) и после отступления коня на g3 отступаете на g6. После размена слонов на g6 вы получаете полуоткрытую линию h для ладьи, надёжно закрываете пешечную цепь ходом e6 и гармонично заканчиваете развитие (Nd7, Ngf6, Be7, O-O), не уступая белым с их пространственным перевесом (c4, d4).",
                 moves: [
-                  // Впишите ходы сюда: уберите // в начале строки и заполните.
-                  // { san: "e4",  text: "Пояснение к ходу" },
-                  // { san: "e5",  text: "Пояснение к ходу" },
+                  { san: "e4",   text: "Белые начинают с самого популярного хода." },
+                  { san: "c6",   text: "Защита Каро-Канн: вы готовите ход d5 с надёжной опорой." },
+                  { san: "d4",   text: "Белые занимают центр двумя пешками." },
+                  { san: "dxe4", text: "Вы размениваетесь, освобождая диагональ для слона." },
+                  { san: "Nxe4", text: "Белые возвращают пешку конём, он стоит в центре." },
+                  { san: "Bf5",  text: "Слон выходит на активную диагональ до того, как закроется." },
+                  { san: "Ng3",  text: "Конь атакует слона." },
+                  { san: "Bg6",  text: "Слон безопасно отступает на g6." },
+                  { san: "Nf3",  text: "Белый конь развивается и защищает центр." },
+                  { san: "Nd7",  text: "Вы развиваете коня и готовите игру." },
+                  { san: "Bd3",  text: "Белый слон выходит на активную позицию." },
+                  { san: "e6",   text: "Вы надёжно закрываете пешечную цепь и открываете дорогу слону." },
+                  { san: "Bxg6", text: "Белые разменовываются на g6." },
+                  { san: "hxg6", text: "Вы берёте пешкой, получая полуоткрытую линию h для ладьи." },
+                  { san: "O-O",  text: "Белые рокируются, король в безопасности." },
+                  { san: "Ngf6", text: "Вы развиваете второго коня и контролируете центр." },
+                  { san: "c4",   text: "Белые захватывают пространство, но у вас прочная позиция." },
+                  { san: "Be7",  text: "Слон встаёт на надёжную позицию и готовит рокировку." },
+                  { san: "Be3",  text: "Белый слон контролирует центр." },
+                  { san: "O-O",  text: "Вы рокируетесь, развитие завершено. Позиция прочная, без слабостей." }
                 ]
               }
             ]
