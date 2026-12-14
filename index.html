@@ -340,9 +340,98 @@
     /* Фильтры задач: тема и сложность */
     .tfilter-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
     .tflabel { flex: none; width: 84px; padding-top: 9px; color: var(--muted); font-size: .85rem; font-weight: 600; }
-    .tfilter { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-    .tfilter .tgroup { padding: 8px 14px; font-size: .88rem; }
-    .tfilter .tgroup:hover { border-color: var(--accent); }
+    .tfilter { flex: 1; min-width: 0; }
+
+    /* Тема — сетка карточек-плиток */
+    #tgroups {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      min-width: 0;
+      width: 100%;
+    }
+    #tgroups .tgroup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: .95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all .15s ease;
+    }
+    #tgroups .tgroup:hover:not(.active) {
+      border-color: var(--accent);
+      background: #33342e;
+    }
+    #tgroups .tgroup.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 0 12px rgba(132, 169, 90, .35);
+    }
+    #tgroups .tgroup .theme-icon {
+      font-size: 1.15rem;
+      flex: none;
+    }
+
+    /* Сложность — сегментированный переключатель */
+    #tlevels {
+      display: flex;
+      gap: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      max-width: fit-content;
+    }
+    #tlevels .tgroup {
+      flex: 1;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      font-family: inherit;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    #tlevels .tgroup:hover:not(.active) {
+      color: var(--text);
+      background: rgba(255,255,255,.04);
+    }
+    #tlevels .tgroup.active {
+      background: var(--accent);
+      color: #141a17;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(132, 169, 90, .35);
+    }
+    #tlevels .tgroup .level-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: block;
+    }
+    #tlevels .tgroup .level-dot.easy { background: var(--accent); }
+    #tlevels .tgroup .level-dot.mid { background: #e5a542; }
+    #tlevels .tgroup .level-dot.hard { background: #b24a4a; }
+    #tlevels .tgroup .level-dot.any { background: var(--muted); }
     /* Правая карточка задачи */
     .tpanel h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
     .tdot { flex: none; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; }
@@ -382,14 +471,17 @@
     @media (max-width: 600px) {
       .tfilter-row { flex-direction: column; gap: 6px; }
       .tflabel { width: auto; padding-top: 0; }
-      .tfilter { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-      .tfilter .tgroup { flex: none; white-space: nowrap; }
+      #tgroups { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      #tgroups .tgroup { font-size: .9rem; padding: 10px 12px; }
+      #tlevels { max-width: 100%; }
+      #tlevels .tgroup { font-size: .85rem; padding: 8px 6px; gap: 3px; }
+      #tlevels .tgroup .level-dot { width: 7px; height: 7px; }
     }
     @media (max-width: 900px) {
       .tnext { padding: 13px 16px; font-size: 1rem; }
       .tmoves { max-height: 5.6em; }
     }
-    @media (max-width: 600px) { .tgroups { grid-template-columns: 1fr; } }
+
     @media (max-width: 900px) {
       .app { display: block; }
       .sidebar {
@@ -2149,9 +2241,11 @@
 
     // ---------- Фильтры (темы и сложность) ----------
     function tBuildFilters() {
-      $("tgroups").innerHTML = T_THEMES.map((g, i) => '<button class="tgroup' + (i === tThemeIdx ? " active" : "") + '" data-i="' + i + '">' + g.name + '</button>').join("");
+      const themeIcons = { "Все темы": "♟", "Мат в 1 ход": "⚡", "Мат в 2 хода": "⚡", "Мат в 3 хода": "⚡", "Вилка / Двойной удар": "♞", "Связка": "♝", "Сквозной удар (копьё)": "♜", "Открытое нападение": "⚔️", "Выигрыш фигуры": "♛" };
+      $("tgroups").innerHTML = T_THEMES.map((g, i) => '<button class="tgroup' + (i === tThemeIdx ? " active" : "") + '" data-i="' + i + '"><span class="theme-icon">' + (themeIcons[g.name] || "♟") + '</span>' + g.name + '</button>').join("");
       $("tgroups").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tThemeIdx = +b.dataset.i; tBuildFilters(); tNext(); });
-      $("tlevels").innerHTML = T_LEVELS.map(l => '<button class="tgroup' + (l[0] === tLevel ? " active" : "") + '" data-k="' + l[0] + '">' + l[1] + '</button>').join("");
+      const levelDots = { easy: "easy", mid: "mid", hard: "hard", any: "any" };
+      $("tlevels").innerHTML = T_LEVELS.map(l => '<button class="tgroup' + (l[0] === tLevel ? " active" : "") + '" data-k="' + l[0] + '"><span class="level-dot ' + l[0] + '"></span>' + l[1] + '</button>').join("");
       $("tlevels").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tLevel = b.dataset.k; tBuildFilters(); tNext(); });
       $("tinfo").textContent = T_THEMES[tThemeIdx].info + (tDbNote ? " " + tDbNote : "");
     }
