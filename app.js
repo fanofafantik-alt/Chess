@@ -565,14 +565,38 @@ if (!Array.isArray(window.CATEGORIES)) {
       setTimeout(() => { TR.wrong = -1; if (TR.on && !TR.done) drawBoard(); }, 600);
     }
 
-    // ---------- Подсветка пункта меню при прокрутке ----------
-    function initNav() {
-      const links = document.querySelectorAll("#nav a");
-      function setActive(t) { links.forEach(a => a.classList.toggle("active", a.dataset.t === t)); }
-      try {
-        const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { rootMargin: "-35% 0px -55% 0px" });
-        ["home", "lessons", "analyzer", "tasks", "course", "faq"].forEach(id => { const el = $(id); if (el) io.observe(el); });
-      } catch (e) {}
+    // ---------- Переключение разделов: показывается только выбранный ----------
+    function initSections() {
+      var sections = document.querySelectorAll('section.section');
+      var links = document.querySelectorAll('#nav a[data-t]');
+      function show(id) {
+        if (!document.getElementById(id)) id = 'home';
+        sections.forEach(function(s) {
+          s.classList.toggle('active', s.id === id);
+        });
+        links.forEach(function(a) {
+          a.classList.toggle('active', a.dataset.t === id);
+        });
+        try { history.pushState(null, '', '#' + id); } catch (e) {}
+        if (id === 'analyzer') {
+          anDrawBoard();
+          anRenderHistory();
+          anStartAnalysis(window.__chessBridge.stateToFen(AN.states[AN.step]));
+        }
+      }
+      document.body.addEventListener('click', function(e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!a) return;
+        var id = a.getAttribute('href');
+        if (!id) return;
+        id = id.slice(1);
+        if (document.getElementById(id)) {
+          e.preventDefault();
+          show(id);
+        }
+      });
+      var hash = location.hash.replace(/^#/, '');
+      show(hash && document.getElementById(hash) ? hash : 'home');
     }
 
 
@@ -909,7 +933,7 @@ if (!Array.isArray(window.CATEGORIES)) {
     });
     $("btn-train").onclick = () => { if (TR.on) { stopTraining(); step = 0; render(); } else startTraining(); };
     $("board").addEventListener("click", e => { if (!TR.on) return; const q = e.target.closest(".sq"); if (q) trClick(+q.dataset.i); });
-    buildCatTabs(); buildSideTabs(); selectLesson(0); tInit(); initNav(); probeLichess();
+    buildCatTabs(); buildSideTabs(); selectLesson(0); tInit(); probeLichess();
 
     // ============================================================
     // МОСТ К АНАЛИЗАТОРУ Stockfish (window.__chessBridge)
@@ -962,20 +986,61 @@ if (!Array.isArray(window.CATEGORIES)) {
     // АНАЛИЗАТОР — подписка на StockfishAnalyzer (пишет в секцию #analyzer)
     // ============================================================
     var anVars = { 1: null, 2: null };
+    var anCurrentFen = null;
+    var anArrowEls = [];
+
+    function anScoreUci(data) {
+      if (data.scoreMate !== null) return (data.scoreMate > 0 ? '+' : '−') + '#' + Math.abs(data.scoreMate);
+      if (data.scoreCp !== null) {
+        var v = data.scoreCp;
+        return (v >= 0 ? '+' : '−') + (Math.abs(v) / 100).toFixed(1);
+      }
+      return '';
+    }
+
+    function anStartAnalysis(fen) {
+      anCurrentFen = fen;
+      anVars = { 1: null, 2: null };
+      anClearArrows();
+      if (window.StockfishAnalyzer) {
+        window.StockfishAnalyzer.setPosition(fen);
+        window.StockfishAnalyzer.start();
+      }
+    }
+
+    function anRedrawArrows() {
+      var arrows = [];
+      [1, 2].forEach(function(vNum) {
+        var vd = anVars[vNum];
+        if (!vd || !vd.pv || vd.pv.length < 2) return;
+        var s0 = window.__chessBridge.parseFEN(vd.fen || '');
+        if (!s0) return;
+        var m0 = window.__chessBridge.legalMoves(s0).find(function(x) {
+          return x.from === window.__chessBridge.sqIdx(vd.pv[0].slice(0, 2)) &&
+                 x.to === window.__chessBridge.sqIdx(vd.pv[0].slice(2, 4));
+        });
+        if (!m0) return;
+        arrows.push({
+          from: window.__chessBridge.sqIdx(vd.pv[0].slice(0, 2)),
+          to: window.__chessBridge.sqIdx(vd.pv[0].slice(2, 4)),
+          color: vNum === 1 ? 'green' : 'blue',
+          score: anScoreUci(vd)
+        });
+      });
+      anDrawArrows(arrows);
+    }
 
     if (window.StockfishAnalyzer) {
       window.StockfishAnalyzer.onUpdate(function(data) {
         if (data.type === 'info') {
           anVars[data.multipv || 1] = data;
-          anRenderVars();
+          anRenderVars(data);
         } else if (data.type === 'bestmove') {
           var statusEl = $('an-status');
           if (statusEl) { statusEl.textContent = 'Готово'; statusEl.className = 'analyzer-status'; }
-          anClearArrows();
         } else if (data.type === 'stopped') {
           var statusEl = $('an-status');
           if (statusEl) { statusEl.textContent = 'Остановлен'; statusEl.className = 'analyzer-status'; }
-          anClearArrows();
         }
       });
     }
@@ -983,26 +1048,29 @@ if (!Array.isArray(window.CATEGORIES)) {
     // ============================================================
     // АНАЛИЗАТОР — отрисовка вариантов и стрелок
     // ============================================================
-    function anRenderVars() {
+    function anRenderVars(data) {
+      anVars[data.multipv || 1] = data;
+      if (data.fen !== anCurrentFen) return;  // только данные текущей позиции
+      if (!window.__chessBridge) return;
+
       var el = $('an-eval');
       var statusEl = $('an-status');
-      var varList = $('an-var-list');
       if (!el) return;
 
       var v1 = anVars[1];
       var v2 = anVars[2];
-      var data = v1 || v2;
-      if (!data) return;
+      var cur = v1 || v2;
+      if (!cur) return;
 
       var txt = '0.0';
       var cls = '';
-      if (data.scoreMate !== null) {
-        txt = (data.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(data.scoreMate);
-        cls = data.scoreMate > 0 ? 'plus' : 'minus';
-      } else if (data.scoreCp !== null) {
-        var st = window.__chessBridge.parseFEN(data.fen || '');
+      if (cur.scoreMate !== null) {
+        txt = (cur.scoreMate > 0 ? '+' : '−') + '#' + Math.abs(cur.scoreMate);
+        cls = cur.scoreMate > 0 ? 'plus' : 'minus';
+      } else if (cur.scoreCp !== null) {
+        var st = window.__chessBridge.parseFEN(cur.fen || '');
         var sideToMove = st ? st.turn : 'w';
-        var val = sideToMove === 'w' ? data.scoreCp : -data.scoreCp;
+        var val = sideToMove === 'w' ? cur.scoreCp : -cur.scoreCp;
         var sign = val >= 0 ? '+' : '−';
         txt = sign + (Math.abs(val) / 100).toFixed(1);
         cls = val >= 0 ? 'plus' : 'minus';
@@ -1011,104 +1079,11 @@ if (!Array.isArray(window.CATEGORIES)) {
       el.className = 'analyzer-eval' + (cls ? ' ' + cls : '');
 
       if (statusEl) {
-        statusEl.textContent = 'Вычисляется… (глубина ' + data.depth + ')';
+        statusEl.textContent = 'Вычисляется… (глубина ' + cur.depth + ')';
         statusEl.className = 'analyzer-status running';
       }
 
-      var html = '';
-      [1, 2].forEach(function(vNum) {
-        var vd = anVars[vNum];
-        if (!vd || !vd.pv || vd.pv.length === 0) return;
-
-        var san = window.__chessBridge && window.__chessBridge.tSan ? window.__chessBridge.tSan : null;
-        var st0 = window.__chessBridge && window.__chessBridge.parseFEN ? window.__chessBridge.parseFEN(vd.fen) : null;
-        var varCls = vNum === 1 ? 'green' : 'blue';
-
-        var firstMove = vd.pv[0];
-        var disp = firstMove;
-        if (san && st0) {
-          try {
-            var m0 = window.__chessBridge.legalMoves(st0).find(function(x) {
-              return x.from === window.__chessBridge.sqIdx(firstMove.slice(0, 2)) && x.to === window.__chessBridge.sqIdx(firstMove.slice(2, 4));
-            });
-            if (m0) disp = san(st0, m0);
-          } catch (e) {}
-        }
-
-        var scoreTxt = '';
-        if (vd.scoreMate !== null) {
-          scoreTxt = (vd.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(vd.scoreMate);
-        } else if (vd.scoreCp !== null) {
-          var st2 = window.__chessBridge.parseFEN(vd.fen || '');
-          var side2 = st2 ? st2.turn : 'w';
-          var val2 = side2 === 'w' ? vd.scoreCp : -vd.scoreCp;
-          scoreTxt = (val2 >= 0 ? '+' : '−') + (Math.abs(val2) / 100).toFixed(1);
-        }
-
-        var chain = [];
-        var stChain = st0 ? window.__chessBridge.parseFEN(vd.fen) : null;
-        for (var k = 0; k < vd.pv.length; k++) {
-          if (stChain) {
-            try {
-              var mv = vd.pv[k];
-              var m = window.__chessBridge.legalMoves(stChain).find(function(x) {
-                return x.from === window.__chessBridge.sqIdx(mv.slice(0, 2)) && x.to === window.__chessBridge.sqIdx(mv.slice(2, 4));
-              });
-              if (m) {
-                chain.push(san(stChain, m));
-                stChain = window.__chessBridge.applyMove(stChain, m);
-              } else {
-                chain.push(mv);
-              }
-            } catch (e) { chain.push(vd.pv[k]); }
-          } else {
-            chain.push(vd.pv[k]);
-          }
-        }
-
-        html += '<div class="var-item ' + varCls + '">' +
-          '<span class="var-rank">' + vNum + '</span>' +
-          '<span class="var-score">' + scoreTxt + '</span>' +
-          '<span class="var-moves">' + chain.join(' ') + '</span>' +
-          '</div>';
-      });
-
-      if (!html) html = '<span style="color:var(--muted)">Вычисляется…</span>';
-      varList.innerHTML = html;
-
-      var st = v1 ? window.__chessBridge.parseFEN(v1.fen) : null;
-      if (st) {
-        var arrows = [];
-        if (v1 && v1.pv && v1.pv.length >= 2) {
-          var s1 = window.__chessBridge.parseFEN(v1.fen);
-          var m1 = window.__chessBridge.legalMoves(s1).find(function(x) {
-            return x.from === window.__chessBridge.sqIdx(v1.pv[0].slice(0, 2)) && x.to === window.__chessBridge.sqIdx(v1.pv[0].slice(2, 4));
-          });
-          if (m1) {
-            var score1 = '';
-            if (v1.scoreMate !== null) score1 = (v1.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(v1.scoreMate);
-            else if (v1.scoreCp !== null) {
-              var sv = s1.turn === 'w' ? v1.scoreCp : -v1.scoreCp;
-              score1 = (sv >= 0 ? '+' : '−') + (Math.abs(sv) / 100).toFixed(1);
-            }
-            arrows.push({
-              from: window.__chessBridge.sqIdx(v1.pv[0].slice(0, 2)),
-              to: window.__chessBridge.sqIdx(v1.pv[0].slice(2, 4)),
-              color: 'green',
-              score: score1
-            });
-          }
-        }
-        if (v2 && v2.pv && v2.pv.length >= 2) {
-          arrows.push({
-            from: window.__chessBridge.sqIdx(v2.pv[0].slice(0, 2)),
-            to: window.__chessBridge.sqIdx(v2.pv[0].slice(2, 4)),
-            color: 'blue',
-            score: ''
-          });
-        }
-        anDrawArrows(arrows, st);
-      }
+      anRedrawArrows();
     }
 
     // ============================================================
@@ -1120,7 +1095,8 @@ if (!Array.isArray(window.CATEGORIES)) {
       flip: false,
       sel: -1,
       lastFrom: -1,
-      lastTo: -1
+      lastTo: -1,
+      history: []
     };
 
     function anDrawBoard() {
@@ -1181,6 +1157,7 @@ if (!Array.isArray(window.CATEGORIES)) {
 
     function anMakeMove(m) {
       var st = AN.states[AN.step];
+      var san = window.__chessBridge.tSan(st, m);
       var ns = applyMove(st, m);
       AN.states = AN.states.slice(0, AN.step + 1);
       AN.states.push(ns);
@@ -1188,16 +1165,14 @@ if (!Array.isArray(window.CATEGORIES)) {
       AN.sel = -1;
       AN.lastFrom = m.from;
       AN.lastTo = m.to;
+      AN.history.length = AN.step - 1;
+      AN.history.push({ san: san, from: m.from, to: m.to });
       anDrawBoard();
+      anRenderHistory();
       playMove();
 
       var fen = window.__chessBridge.stateToFen(ns);
-      if (window.StockfishAnalyzer) {
-        window.StockfishAnalyzer.setPosition(fen);
-        if (!window.StockfishAnalyzer.isRunning()) {
-          window.StockfishAnalyzer.start();
-        }
-      }
+      anStartAnalysis(fen);
     }
 
     function anBack() {
@@ -1206,11 +1181,9 @@ if (!Array.isArray(window.CATEGORIES)) {
         AN.sel = -1;
         AN.lastFrom = -1; AN.lastTo = -1;
         anDrawBoard();
+        anRenderHistory();
         var fen = window.__chessBridge.stateToFen(AN.states[AN.step]);
-        if (window.StockfishAnalyzer) {
-          window.StockfishAnalyzer.setPosition(fen);
-          if (!window.StockfishAnalyzer.isRunning()) window.StockfishAnalyzer.start();
-        }
+        anStartAnalysis(fen);
       }
     }
 
@@ -1219,11 +1192,9 @@ if (!Array.isArray(window.CATEGORIES)) {
         AN.step++;
         AN.sel = -1;
         anDrawBoard();
+        anRenderHistory();
         var fen = window.__chessBridge.stateToFen(AN.states[AN.step]);
-        if (window.StockfishAnalyzer) {
-          window.StockfishAnalyzer.setPosition(fen);
-          if (!window.StockfishAnalyzer.isRunning()) window.StockfishAnalyzer.start();
-        }
+        anStartAnalysis(fen);
       }
     }
 
@@ -1231,6 +1202,7 @@ if (!Array.isArray(window.CATEGORIES)) {
       AN.flip = !AN.flip;
       anDrawBoard();
       anClearArrows();
+      anRedrawArrows();
     }
 
     function anReset() {
@@ -1239,15 +1211,13 @@ if (!Array.isArray(window.CATEGORIES)) {
       AN.sel = -1;
       AN.lastFrom = -1; AN.lastTo = -1;
       AN.flip = false;
+      AN.history = [];
       anDrawBoard();
+      anRenderHistory();
       anClearArrows();
       var fenEl = $('an-fen');
       if (fenEl) fenEl.value = window.__chessBridge.stateToFen(startState());
-      if (window.StockfishAnalyzer) {
-        var fen = window.__chessBridge.stateToFen(startState());
-        window.StockfishAnalyzer.setPosition(fen);
-        window.StockfishAnalyzer.start();
-      }
+      anStartAnalysis(window.__chessBridge.stateToFen(startState()));
     }
 
     function anSetFenFromInput() {
@@ -1260,24 +1230,23 @@ if (!Array.isArray(window.CATEGORIES)) {
         AN.sel = -1;
         AN.lastFrom = -1; AN.lastTo = -1;
         AN.flip = false;
+        AN.history = [];
         anDrawBoard();
+        anRenderHistory();
         anClearArrows();
-        if (window.StockfishAnalyzer) {
-          window.StockfishAnalyzer.setPosition(fenEl.value);
-          window.StockfishAnalyzer.start();
-        }
+        anStartAnalysis(fenEl.value);
       } catch (e) {}
     }
 
     function anClearArrows() {
       var svg = $('an-arrows');
       if (svg) svg.innerHTML = '';
+      anArrowEls = [];
     }
 
-    function anDrawArrows(arrows, st) {
+    function anDrawArrows(arrows) {
       var svg = $('an-arrows');
       if (!svg) return;
-      svg.innerHTML = '';
 
       var box = $('analyzer-board');
       if (!box) return;
@@ -1292,79 +1261,126 @@ if (!Array.isArray(window.CATEGORIES)) {
         return { x: (f + 0.5) * sqSize, y: (r + 0.5) * sqSize };
       }
 
-      arrows.forEach(function(a) {
+      var svgNS = 'http://www.w3.org/2000/svg';
+
+      while (anArrowEls.length > arrows.length) {
+        var old = anArrowEls.pop();
+        [old.line, old.poly, old.bg, old.txt].forEach(function(e) {
+          if (e && e.parentNode === svg) svg.removeChild(e);
+        });
+      }
+
+      arrows.forEach(function(a, i) {
+        var e = anArrowEls[i];
+        if (!e) {
+          e = {};
+          e.line = document.createElementNS(svgNS, 'line');
+          e.poly = document.createElementNS(svgNS, 'polygon');
+          e.bg = document.createElementNS(svgNS, 'rect');
+          e.txt = document.createElementNS(svgNS, 'text');
+          e.bg.setAttribute('class', 'arrow-badge-bg');
+          e.txt.setAttribute('class', 'arrow-badge');
+          e.txt.setAttribute('dominant-baseline', 'middle');
+          svg.appendChild(e.line);
+          svg.appendChild(e.poly);
+          svg.appendChild(e.bg);
+          svg.appendChild(e.txt);
+          anArrowEls[i] = e;
+        }
+
         var c1 = sqCenter(a.from);
         var c2 = sqCenter(a.to);
-
-        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', c1.x);
-        line.setAttribute('y1', c1.y);
-        line.setAttribute('x2', c2.x);
-        line.setAttribute('y2', c2.y);
-        line.setAttribute('class', 'arrow-line ' + a.color);
-        svg.appendChild(line);
+        e.line.setAttribute('x1', c1.x);
+        e.line.setAttribute('y1', c1.y);
+        e.line.setAttribute('x2', c2.x);
+        e.line.setAttribute('y2', c2.y);
+        e.line.setAttribute('class', 'arrow-line ' + a.color);
 
         var dx = c2.x - c1.x;
         var dy = c2.y - c1.y;
         var len = Math.sqrt(dx * dx + dy * dy);
-        if (len < 1) return;
+        if (len < 1) {
+          e.line.style.display = 'none';
+          e.poly.style.display = 'none';
+          e.bg.style.display = 'none';
+          e.txt.style.display = 'none';
+          return;
+        }
+        e.line.style.display = '';
+        e.poly.style.display = '';
         var ux = dx / len;
         var uy = dy / len;
         var perpX = -uy;
         var perpY = ux;
         var headLen = 14;
         var headW = 8;
-
-        var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         var p1x = c2.x - ux * headLen;
         var p1y = c2.y - uy * headLen;
         var p2x = p1x + perpX * headW;
         var p2y = p1y + perpY * headW;
         var p3x = p1x - perpX * headW;
         var p3y = p1y - perpY * headW;
-        poly.setAttribute('points', c2.x + ',' + c2.y + ' ' + p2x + ',' + p2y + ' ' + p3x + ',' + p3y);
-        poly.setAttribute('class', 'arrow-line ' + a.color);
-        svg.appendChild(poly);
+        e.poly.setAttribute('points', c2.x + ',' + c2.y + ' ' + p2x + ',' + p2y + ' ' + p3x + ',' + p3y);
+        e.poly.setAttribute('class', 'arrow-line ' + a.color);
 
-        if (a.color === 'green' && a.score) {
-          var midX = (c1.x + c2.x) / 2;
-          var midY = (c1.y + c2.y) / 2;
-          var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          text.setAttribute('x', midX);
-          text.setAttribute('y', midY - 5);
-          text.setAttribute('class', 'arrow-badge');
-          text.textContent = a.score;
-          svg.appendChild(text);
+        if (a.score) {
+          e.txt.textContent = a.score;
+          e.txt.setAttribute('x', (c1.x + c2.x) / 2);
+          e.txt.setAttribute('y', (c1.y + c2.y) / 2);
+          var bb = e.txt.getBBox();
+          e.bg.setAttribute('x', bb.x - 5);
+          e.bg.setAttribute('y', bb.y - 2);
+          e.bg.setAttribute('width', bb.width + 10);
+          e.bg.setAttribute('height', bb.height + 4);
+          e.bg.setAttribute('fill', '#ffffff');
+          e.bg.setAttribute('opacity', '0.9');
+          e.bg.style.display = '';
+          e.txt.style.display = '';
+        } else {
+          e.bg.style.display = 'none';
+          e.txt.style.display = 'none';
         }
       });
     }
 
+    function anRenderHistory() {
+      var box = $('an-hist-list');
+      if (!box) return;
+      var html = '';
+      var activeIdx = AN.step - 1;
+      for (var i = 0; i < AN.history.length; i++) {
+        var entry = AN.history[i];
+        if (i % 2 === 0) html += '<div class="an-hist-pair"><span class="an-hist-num">' + (Math.floor(i / 2) + 1) + '.</span>';
+        var active = (i === activeIdx) ? ' active' : '';
+        html += '<span class="an-hist-move' + active + '" data-target="' + (i + 1) + '">' + entry.san + '</span>';
+        if (i % 2 === 1 || i === AN.history.length - 1) html += '</div>';
+      }
+      if (!html) html = '<span style="color:var(--muted); font-size:0.9rem">Ходов пока нет</span>';
+      box.innerHTML = html;
+      box.querySelectorAll('.an-hist-move').forEach(function(el) {
+        el.onclick = function() { anJumpTo(+el.getAttribute('data-target')); };
+      });
+    }
+
+    function anJumpTo(target) {
+      if (target < 1 || target >= AN.states.length || target === AN.step) return;
+      AN.step = target;
+      AN.sel = -1;
+      AN.lastFrom = -1; AN.lastTo = -1;
+      anDrawBoard();
+      anRenderHistory();
+      var fen = window.__chessBridge.stateToFen(AN.states[target]);
+      anStartAnalysis(fen);
+    }
+
     // Кнопки управления анализатором
     function anInitButtons() {
-      var btnPlay = $('an-btn-play');
       var btnBack = $('an-btn-back');
       var btnFwd = $('an-btn-fwd');
       var btnFlip = $('an-btn-flip');
       var btnReset = $('an-btn-reset');
       var btnCopy = $('an-fen-copy');
 
-      if (btnPlay) btnPlay.onclick = function() {
-        var running = window.StockfishAnalyzer && window.StockfishAnalyzer.isRunning();
-        if (running) {
-          window.StockfishAnalyzer.stop();
-          btnPlay.textContent = '▶ Старт';
-          btnPlay.classList.remove('on');
-          anClearArrows();
-        } else {
-          var fen = $('an-fen').value;
-          if (window.StockfishAnalyzer) {
-            window.StockfishAnalyzer.setPosition(fen);
-            window.StockfishAnalyzer.start();
-          }
-          btnPlay.textContent = '⏸ Пауза';
-          btnPlay.classList.add('on');
-        }
-      };
       if (btnBack) btnBack.onclick = anBack;
       if (btnFwd) btnFwd.onclick = anForward;
       if (btnFlip) btnFlip.onclick = anFlip;
@@ -1392,4 +1408,5 @@ if (!Array.isArray(window.CATEGORIES)) {
     }
 
     anInit();
+    initSections();
   /*UI-END*/

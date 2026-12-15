@@ -63,7 +63,7 @@
              Кнопка «Начать обучение» ведёт по якорю #lessons к урокам.
              Тексты можно свободно менять.
              ============================================================ -->
-        <section id="home">
+        <section id="home" class="section active">
           <header class="hero">
             <svg class="deco" id="deco" viewBox="8 1 29 40" aria-hidden="true"></svg>
             <h1>Шахматные <span>уроки</span></h1>
@@ -112,7 +112,7 @@
              Всё это создаётся скриптом из массива CATEGORIES ниже —
              здесь ничего менять не нужно.
              ============================================================ -->
-        <section id="lessons">
+        <section id="lessons" class="section">
           <div class="card">
             <div class="card-head">
               <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z"/></svg>
@@ -166,7 +166,7 @@
         <!-- ============================================================
              АНАЛИЗАТОР (#analyzer): свободная доска со Stockfish
              ============================================================ -->
-        <section id="analyzer" class="sec analyzer-section">
+        <section id="analyzer" class="section sec analyzer-section">
           <div class="card">
             <div class="card-head">
               <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="4" height="14" rx="1"/><rect x="8" y="4" width="4" height="17" rx="1"/><rect x="14" y="2" width="4" height="20" rx="1"/><rect x="18" y="10" width="4" height="12" rx="1"/></svg>
@@ -184,7 +184,6 @@
                   <svg id="an-arrows" class="board-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;"></svg>
                 </div>
                 <div class="analyzer-controls">
-                  <button class="btn btn-secondary" id="an-btn-play">▶ Старт</button>
                   <button class="btn btn-secondary" id="an-btn-back">← Назад</button>
                   <button class="btn btn-secondary" id="an-btn-fwd">Вперёд →</button>
                   <button class="btn btn-secondary" id="an-btn-flip">Повернуть доску</button>
@@ -200,9 +199,9 @@
               <div class="analyzer-right">
                 <div class="analyzer-eval" id="an-eval">0.0</div>
                 <div class="analyzer-status" id="an-status">Готов</div>
-                <div class="analyzer-variations">
-                  <span class="var-label">Лучшие варианты:</span>
-                  <div class="var-list" id="an-var-list"></div>
+                <div class="analyzer-history">
+                  <span class="var-label">История ходов</span>
+                  <div class="an-hist-list" id="an-hist-list"></div>
                 </div>
               </div>
             </div>
@@ -214,7 +213,7 @@
              Файл puzzles.json должен лежать рядом с index.html.
              Темы, уровни сложности и запасные задачи — в файле app.js (T_THEMES, T_LEVELS, FALLBACK_PUZZLES).
              ============================================================ -->
-        <section class="sec" id="tasks">
+        <section class="section sec" id="tasks">
           <h2>Задачи</h2>
           <p class="sub">Выберите тему и сложность, затем найдите лучший ход: нажмите на свою фигуру, затем на клетку, куда идти.</p>
           <div class="card">
@@ -252,7 +251,7 @@
              Меняйте цену, пункты списка <li> и ссылку у кнопки
              (замените your_telegram на свой ник).
              ============================================================ -->
-        <section id="course" class="card course sec">
+        <section id="course" class="section card course sec">
           <div class="course-grid">
             <div>
               <h2>Полный курс для новичков</h2>
@@ -279,7 +278,7 @@
              Каждый вопрос — это <details>. Чтобы добавить свой, скопируйте
              один блок <details>...</details> и поменяйте тексты.
              ============================================================ -->
-        <section class="sec faq" id="faq">
+        <section class="section sec faq" id="faq">
           <h2>Частые вопросы</h2>
           <p class="sub">Коротко о главном.</p>
           <details>
