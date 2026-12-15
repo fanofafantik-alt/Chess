@@ -40,6 +40,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Главная</a>
         <a href="#lessons" data-t="lessons">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>Уроки</a>
+        <a href="#analyzer" data-t="analyzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="7" width="4" height="14" rx="1"/><rect x="8" y="4" width="4" height="17" rx="1"/><rect x="14" y="2" width="4" height="20" rx="1"/><rect x="18" y="10" width="4" height="12" rx="1"/></svg>Анализатор</a>
         <a href="#tasks" data-t="tasks">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/></svg>Задачи</a>
         <a href="#course" data-t="course">
@@ -142,28 +144,6 @@
                 </div>
               </div>
 
-              <!-- ПАНЕЛЬ АНАЛИЗА Stockfish (бесплатная версия) -->
-              <div class="analysis-panel" id="analysis-panel">
-                <div class="analysis-head">
-                  <span class="analysis-title">Анализ позиции</span>
-                  <span class="analysis-status" id="analysis-status">Готов</span>
-                </div>
-                <div class="analysis-eval" id="analysis-eval">0.0</div>
-                <div class="analysis-best">
-                  <span class="best-label">Лучший ход:</span>
-                  <span class="best-san" id="best-san">—</span>
-                  <span class="best-uci" id="best-uci">—</span>
-                </div>
-                <div class="analysis-variations">
-                  <span class="var-label">Варианты:</span>
-                  <div class="var-list" id="var-list"></div>
-                </div>
-                <div class="analysis-controls">
-                  <button class="btn btn-analyze" id="btn-analyze">Анализировать</button>
-                  <button class="btn btn-analyze btn-stop" id="btn-stop" disabled>Стоп</button>
-                </div>
-              </div>
-
               <!-- Правая часть: текстовое пояснение -->
               <div class="explain" id="explain">
                 <div class="exp-head">
@@ -178,6 +158,52 @@
                 <!-- Итог урока: появляется на последнем ходу, если у урока (или главы) есть поле summary -->
                 <div class="summary" id="summary" hidden></div>
                 <div class="moves-list" id="moves-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             АНАЛИЗАТОР (#analyzer): свободная доска со Stockfish
+             ============================================================ -->
+        <section id="analyzer" class="sec analyzer-section">
+          <div class="card">
+            <div class="card-head">
+              <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="4" height="14" rx="1"/><rect x="8" y="4" width="4" height="17" rx="1"/><rect x="14" y="2" width="4" height="20" rx="1"/><rect x="18" y="10" width="4" height="12" rx="1"/></svg>
+              <div>
+                <h2>Анализатор</h2>
+                <div class="sub">Свободная доска: ходите за обе стороны. Stockfish автоматически оценивает позицию и показывает два лучших варианта со стрелками.</div>
+              </div>
+            </div>
+
+            <div class="analyzer-wrap">
+              <!-- Левая часть: доска, управления, FEN -->
+              <div class="analyzer-left">
+                <div class="board-wrapper" style="position: relative;">
+                  <div class="board" id="analyzer-board"></div>
+                  <svg id="an-arrows" class="board-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;"></svg>
+                </div>
+                <div class="analyzer-controls">
+                  <button class="btn btn-secondary" id="an-btn-play">▶ Старт</button>
+                  <button class="btn btn-secondary" id="an-btn-back">← Назад</button>
+                  <button class="btn btn-secondary" id="an-btn-fwd">Вперёд →</button>
+                  <button class="btn btn-secondary" id="an-btn-flip">Повернуть доску</button>
+                  <button class="btn btn-secondary" id="an-btn-reset">Начальная позиция</button>
+                </div>
+                <div class="analyzer-fen-row">
+                  <input type="text" id="an-fen" placeholder="FEN позиции" readonly spellcheck="false">
+                  <button class="btn btn-secondary btn-small" id="an-fen-copy">Копировать FEN</button>
+                </div>
+              </div>
+
+              <!-- Правая часть: оценка и варианты Stockfish -->
+              <div class="analyzer-right">
+                <div class="analyzer-eval" id="an-eval">0.0</div>
+                <div class="analyzer-status" id="an-status">Готов</div>
+                <div class="analyzer-variations">
+                  <span class="var-label">Лучшие варианты:</span>
+                  <div class="var-list" id="an-var-list"></div>
+                </div>
               </div>
             </div>
           </div>

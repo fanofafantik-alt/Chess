@@ -464,6 +464,104 @@ footer h4 { color: var(--text); margin-bottom: 6px; }
   .best-uci { margin-left: 0; }
 }
 
+/* ============================================================
+   АНАЛИЗАТОР — стили секции
+   ============================================================ */
+.analyzer-section { margin-top: 48px; }
+.analyzer-wrap {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 22px;
+  align-items: start;
+}
+.analyzer-left { min-width: 0; }
+.analyzer-right { min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
+
+.board-wrapper { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 520px; margin: 0 auto; }
+.board-wrapper .board { width: 100%; aspect-ratio: 1 / 1; }
+.board-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; display: block; }
+
+.arrow-line {
+  stroke-linecap: round; stroke-linejoin: round;
+  fill: none;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+}
+.arrow-line.green { stroke: var(--accent); stroke-width: 4; opacity: 0.95; }
+.arrow-line.blue { stroke: #4a90d9; stroke-width: 3.5; opacity: 0.55; }
+
+.arrow-badge {
+  font-size: 10px; font-weight: 800; fill: #14200a;
+  text-anchor: middle; dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.analyzer-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.analyzer-controls .btn-secondary { padding: 10px 6px; font-size: 0.82rem; }
+
+.analyzer-fen-row {
+  display: flex; gap: 8px; margin-top: 10px; align-items: center;
+}
+.analyzer-fen-row input {
+  flex: 1; min-width: 0; font: inherit; font-size: 0.85rem; font-family: ui-monospace, Menlo, monospace;
+  background: var(--graphite); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); padding: 9px 10px; outline: none;
+}
+.analyzer-fen-row input:focus { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+.btn-small { padding: 9px 12px; font-size: 0.8rem; }
+
+.analyzer-eval {
+  font-size: 2rem; font-weight: 800; text-align: center;
+  color: var(--text); padding: 10px 0; border-radius: 10px;
+  background: var(--graphite); border: 1px solid var(--border);
+}
+.analyzer-eval.plus { color: var(--accent); }
+.analyzer-eval.minus { color: #e0a0a0; }
+
+.analyzer-status {
+  text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  padding: 3px 8px; border-radius: 999px; background: var(--graphite);
+  border: 1px solid var(--border);
+}
+.analyzer-status.running { color: var(--accent); border-color: var(--accent); background: rgba(132,169,90,.12); }
+
+.analyzer-variations { display: flex; flex-direction: column; gap: 6px; }
+.var-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.var-list { display: flex; flex-direction: column; gap: 5px; }
+.var-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.9rem; font-family: ui-monospace, Menlo, monospace;
+  padding: 7px 10px; border-radius: 8px;
+  background: var(--graphite); border: 1px solid var(--border);
+  color: var(--text);
+}
+.var-item .var-rank { flex: none; width: 18px; color: var(--muted); font-weight: 800; text-align: center; }
+.var-item .var-score {
+  flex: none; min-width: 46px; text-align: left; color: var(--accent); font-weight: 800; font-size: 0.95rem;
+}
+.var-item .var-moves { flex: 1; font-size: 0.88rem; color: var(--text); overflow: hidden; }
+.var-item.green .var-score { color: var(--accent); }
+.var-item.blue .var-score { color: #4a90d9; }
+
+/* Кнопка Старт/Пауза в aktive состоянии */
+#an-btn-play.on { background: transparent; color: var(--text); border: 1px solid var(--accent); }
+
+/* Мобильная адаптация Анализатора */
+@media (max-width: 900px) {
+  .analyzer-wrap { grid-template-columns: 1fr; gap: 14px; }
+  .analyzer-right { min-width: auto; }
+  .board-wrapper { max-width: min(100%, calc(100svh - 450px)); }
+  .analyzer-controls { grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 6px; }
+  .analyzer-controls .btn-secondary { padding: 8px 4px; font-size: 0.75rem; }
+  .analyzer-eval { font-size: 1.5rem; }
+  .var-item { font-size: 0.82rem; padding: 6px 8px; }
+  .var-item .var-moves { font-size: 0.78rem; }
+}
+
 /* АДАПТИВНОСТЬ */
 @media (max-width: 1000px) {
   .lesson { grid-template-columns: 1fr; }

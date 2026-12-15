@@ -571,7 +571,7 @@ if (!Array.isArray(window.CATEGORIES)) {
       function setActive(t) { links.forEach(a => a.classList.toggle("active", a.dataset.t === t)); }
       try {
         const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { rootMargin: "-35% 0px -55% 0px" });
-        ["home", "lessons", "tasks", "course", "faq"].forEach(id => { const el = $(id); if (el) io.observe(el); });
+        ["home", "lessons", "analyzer", "tasks", "course", "faq"].forEach(id => { const el = $(id); if (el) io.observe(el); });
       } catch (e) {}
     }
 
@@ -958,126 +958,438 @@ if (!Array.isArray(window.CATEGORIES)) {
       FILES: FILES
     };
 
-    // Подписка на обновления анализатора
+    // ============================================================
+    // АНАЛИЗАТОР — подписка на StockfishAnalyzer (пишет в секцию #analyzer)
+    // ============================================================
+    var anVars = { 1: null, 2: null };
+
     if (window.StockfishAnalyzer) {
       window.StockfishAnalyzer.onUpdate(function(data) {
         if (data.type === 'info') {
-          var el = $('analysis-eval');
-          var statusEl = $('analysis-status');
-          var bestSanEl = $('best-san');
-          var bestUciEl = $('best-uci');
-          var varList = $('var-list');
-          if (!el) return;
-
-          // Оценка позиции
-          var txt = '0.0';
-          var cls = '';
-          if (data.scoreMate !== null) {
-            txt = (data.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(data.scoreMate);
-            cls = data.scoreMate > 0 ? 'plus' : 'minus';
-          } else if (data.scoreCp !== null) {
-            var st = window.__chessBridge.parseFEN(data.fen || '');
-            var sideToMove = st ? st.turn : 'w';
-            var val = sideToMove === 'w' ? data.scoreCp : -data.scoreCp;
-            var abs = Math.abs(val);
-            var sign = val >= 0 ? '+' : '−';
-            txt = sign + (abs / 100).toFixed(1);
-            cls = val >= 0 ? 'plus' : 'minus';
-          }
-          el.textContent = txt;
-          el.className = 'analysis-eval' + (cls ? ' ' + cls : '');
-
-          if (statusEl) statusEl.textContent = 'Вычисляется… (глубина ' + data.depth + ')';
-          if (statusEl) statusEl.className = 'analysis-status running';
-
-          // Варианты продолжения
-          if (varList && data.pv && data.pv.length > 0) {
-            var san = window.__chessBridge && window.__chessBridge.tSan ? window.__chessBridge.tSan : null;
-            var st0 = window.__chessBridge && window.__chessBridge.parseFEN ? window.__chessBridge.parseFEN(data.fen) : null;
-            var html = '';
-            for (var v = 0; v < data.pv.length; v += 2) {
-              var mv = data.pv[v];
-              var disp = mv;
-              if (san && st0) {
-                try {
-                  var m0 = window.__chessBridge.legalMoves(st0).find(function(x) {
-                    return x.from === window.__chessBridge.sqIdx(mv.slice(0,2)) && x.to === window.__chessBridge.sqIdx(mv.slice(2,4));
-                  });
-                  if (m0) disp = san(st0, m0);
-                } catch(e) {}
-              }
-              html += '<div class="var-item"><span class="var-rank">' + Math.floor(v/2 + 1) + '.</span><span class="var-moves">' + disp + '</span></div>';
-              if (v + 1 < data.pv.length) {
-                html += '<div class="var-item" style="opacity:0.6"><span class="var-rank">…</span><span class="var-moves">' + data.pv[v+1] + '</span></div>';
-              }
-            }
-            varList.innerHTML = html || '<span style="color:var(--muted)">Вычисляется…</span>';
-          }
+          anVars[data.multipv || 1] = data;
+          anRenderVars();
         } else if (data.type === 'bestmove') {
-          var el = $('best-san');
-          var uciEl = $('best-uci');
-          var statusEl = $('analysis-status');
-          if (el) el.textContent = data.san || '—';
-          if (uciEl) uciEl.textContent = data.uci || '—';
-          if (statusEl) { statusEl.textContent = 'Готово'; statusEl.className = 'analysis-status'; }
+          var statusEl = $('an-status');
+          if (statusEl) { statusEl.textContent = 'Готово'; statusEl.className = 'analyzer-status'; }
+          anClearArrows();
         } else if (data.type === 'stopped') {
-          var statusEl = $('analysis-status');
-          if (statusEl) { statusEl.textContent = 'Остановлен'; statusEl.className = 'analysis-status'; }
+          var statusEl = $('an-status');
+          if (statusEl) { statusEl.textContent = 'Остановлен'; statusEl.className = 'analyzer-status'; }
+          anClearArrows();
         }
       });
     }
 
-    // Кнопки панели анализа
-    var btnAnalyze = $('btn-analyze');
-    var btnStop = $('btn-stop');
-    if (btnAnalyze) btnAnalyze.onclick = function() {
-      var fen = fenForCurrentLesson();
-      window.StockfishAnalyzer.setPosition(fen);
-      window.StockfishAnalyzer.start();
-      btnAnalyze.disabled = true;
-      btnStop.disabled = false;
-    };
-    if (btnStop) btnStop.onclick = function() {
-      window.StockfishAnalyzer.stop();
-      btnAnalyze.disabled = false;
-      btnStop.disabled = true;
-    };
+    // ============================================================
+    // АНАЛИЗАТОР — отрисовка вариантов и стрелок
+    // ============================================================
+    function anRenderVars() {
+      var el = $('an-eval');
+      var statusEl = $('an-status');
+      var varList = $('an-var-list');
+      if (!el) return;
 
-    // Авто-пересчёт при смене позиции в уроках
-    var _render = render;
-    render = function() {
-      _render();
-      if (window.StockfishAnalyzer && window.StockfishAnalyzer.isRunning()) {
-        window.StockfishAnalyzer.setPosition(fenForCurrentLesson());
+      var v1 = anVars[1];
+      var v2 = anVars[2];
+      var data = v1 || v2;
+      if (!data) return;
+
+      var txt = '0.0';
+      var cls = '';
+      if (data.scoreMate !== null) {
+        txt = (data.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(data.scoreMate);
+        cls = data.scoreMate > 0 ? 'plus' : 'minus';
+      } else if (data.scoreCp !== null) {
+        var st = window.__chessBridge.parseFEN(data.fen || '');
+        var sideToMove = st ? st.turn : 'w';
+        var val = sideToMove === 'w' ? data.scoreCp : -data.scoreCp;
+        var sign = val >= 0 ? '+' : '−';
+        txt = sign + (Math.abs(val) / 100).toFixed(1);
+        cls = val >= 0 ? 'plus' : 'minus';
       }
+      el.textContent = txt;
+      el.className = 'analyzer-eval' + (cls ? ' ' + cls : '');
+
+      if (statusEl) {
+        statusEl.textContent = 'Вычисляется… (глубина ' + data.depth + ')';
+        statusEl.className = 'analyzer-status running';
+      }
+
+      var html = '';
+      [1, 2].forEach(function(vNum) {
+        var vd = anVars[vNum];
+        if (!vd || !vd.pv || vd.pv.length === 0) return;
+
+        var san = window.__chessBridge && window.__chessBridge.tSan ? window.__chessBridge.tSan : null;
+        var st0 = window.__chessBridge && window.__chessBridge.parseFEN ? window.__chessBridge.parseFEN(vd.fen) : null;
+        var varCls = vNum === 1 ? 'green' : 'blue';
+
+        var firstMove = vd.pv[0];
+        var disp = firstMove;
+        if (san && st0) {
+          try {
+            var m0 = window.__chessBridge.legalMoves(st0).find(function(x) {
+              return x.from === window.__chessBridge.sqIdx(firstMove.slice(0, 2)) && x.to === window.__chessBridge.sqIdx(firstMove.slice(2, 4));
+            });
+            if (m0) disp = san(st0, m0);
+          } catch (e) {}
+        }
+
+        var scoreTxt = '';
+        if (vd.scoreMate !== null) {
+          scoreTxt = (vd.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(vd.scoreMate);
+        } else if (vd.scoreCp !== null) {
+          var st2 = window.__chessBridge.parseFEN(vd.fen || '');
+          var side2 = st2 ? st2.turn : 'w';
+          var val2 = side2 === 'w' ? vd.scoreCp : -vd.scoreCp;
+          scoreTxt = (val2 >= 0 ? '+' : '−') + (Math.abs(val2) / 100).toFixed(1);
+        }
+
+        var chain = [];
+        var stChain = st0 ? window.__chessBridge.parseFEN(vd.fen) : null;
+        for (var k = 0; k < vd.pv.length; k++) {
+          if (stChain) {
+            try {
+              var mv = vd.pv[k];
+              var m = window.__chessBridge.legalMoves(stChain).find(function(x) {
+                return x.from === window.__chessBridge.sqIdx(mv.slice(0, 2)) && x.to === window.__chessBridge.sqIdx(mv.slice(2, 4));
+              });
+              if (m) {
+                chain.push(san(stChain, m));
+                stChain = window.__chessBridge.applyMove(stChain, m);
+              } else {
+                chain.push(mv);
+              }
+            } catch (e) { chain.push(vd.pv[k]); }
+          } else {
+            chain.push(vd.pv[k]);
+          }
+        }
+
+        html += '<div class="var-item ' + varCls + '">' +
+          '<span class="var-rank">' + vNum + '</span>' +
+          '<span class="var-score">' + scoreTxt + '</span>' +
+          '<span class="var-moves">' + chain.join(' ') + '</span>' +
+          '</div>';
+      });
+
+      if (!html) html = '<span style="color:var(--muted)">Вычисляется…</span>';
+      varList.innerHTML = html;
+
+      var st = v1 ? window.__chessBridge.parseFEN(v1.fen) : null;
+      if (st) {
+        var arrows = [];
+        if (v1 && v1.pv && v1.pv.length >= 2) {
+          var s1 = window.__chessBridge.parseFEN(v1.fen);
+          var m1 = window.__chessBridge.legalMoves(s1).find(function(x) {
+            return x.from === window.__chessBridge.sqIdx(v1.pv[0].slice(0, 2)) && x.to === window.__chessBridge.sqIdx(v1.pv[0].slice(2, 4));
+          });
+          if (m1) {
+            var score1 = '';
+            if (v1.scoreMate !== null) score1 = (v1.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(v1.scoreMate);
+            else if (v1.scoreCp !== null) {
+              var sv = s1.turn === 'w' ? v1.scoreCp : -v1.scoreCp;
+              score1 = (sv >= 0 ? '+' : '−') + (Math.abs(sv) / 100).toFixed(1);
+            }
+            arrows.push({
+              from: window.__chessBridge.sqIdx(v1.pv[0].slice(0, 2)),
+              to: window.__chessBridge.sqIdx(v1.pv[0].slice(2, 4)),
+              color: 'green',
+              score: score1
+            });
+          }
+        }
+        if (v2 && v2.pv && v2.pv.length >= 2) {
+          arrows.push({
+            from: window.__chessBridge.sqIdx(v2.pv[0].slice(0, 2)),
+            to: window.__chessBridge.sqIdx(v2.pv[0].slice(2, 4)),
+            color: 'blue',
+            score: ''
+          });
+        }
+        anDrawArrows(arrows, st);
+      }
+    }
+
+    // ============================================================
+    // АНАЛИЗАТОР — состояние и доска
+    // ============================================================
+    var AN = {
+      step: 0,
+      states: [startState()],
+      flip: false,
+      sel: -1,
+      lastFrom: -1,
+      lastTo: -1
     };
 
-    // Очистка подсветки при смене хода в тренировке и задачах
-    var _trTry = trTry;
-    trTry = function(m) {
-      var result = _trTry(m);
-      window.StockfishAnalyzer.clearHighlight();
-      return result;
-    };
+    function anDrawBoard() {
+      var st = AN.states[AN.step];
+      var box = $('analyzer-board');
+      if (!box) return;
+      var flip = AN.flip;
+      var chk = inCheck(st) ? kingSq(st.b, st.turn) : -1;
+      var legal = AN.sel >= 0 ? legalMoves(st).filter(function(m) { return m.from === AN.sel; }) : [];
+      var tgt = {}; legal.forEach(function(m) { tgt[m.to] = 1; });
 
-    var _tTry = tTry;
-    tTry = function(m) {
-      var result = _tTry(m);
-      window.StockfishAnalyzer.clearHighlight();
-      return result;
-    };
+      var html = '';
+      for (var row = 0; row < 8; row++) {
+        for (var col = 0; col < 8; col++) {
+          var r = flip ? row : 7 - row;
+          var f = flip ? 7 - col : col;
+          var idx = r * 8 + f;
+          var cls = 'sq ' + ((r + f) % 2 === 0 ? 'dark' : 'light');
 
-    var _tApplyUci = tApplyUci;
-    tApplyUci = function(k) {
-      var result = _tApplyUci(k);
-      window.StockfishAnalyzer.clearHighlight();
-      return result;
-    };
+          if (st.last && (idx === st.last.from || idx === st.last.to)) cls += ' hl';
+          if (st.last && idx === st.last.to) cls += ' moved';
+          if (idx === chk) cls += ' chk';
+          if (idx === AN.sel) cls += ' sel';
+          if (tgt[idx]) cls += ' tgt' + (st.b[idx] ? ' cap' : '');
+          if (idx === AN.lastFrom) cls += ' best-from';
+          if (idx === AN.lastTo) cls += ' best-to';
 
-    var _tNext = tNext;
-    tNext = function() {
-      window.StockfishAnalyzer.clearHighlight();
-      return _tNext();
-    };
+          html += '<div class="' + cls + '" data-i="' + idx + '">' +
+            (st.b[idx] ? pieceHTML(st.b[idx]) : '') +
+            (row === 7 ? '<span class="coord f">' + FILES[f] + '</span>' : '') +
+            (col === 7 ? '<span class="coord r">' + (r + 1) + '</span>' : '') +
+            '</div>';
+        }
+      }
+      box.innerHTML = html;
 
+      box.querySelectorAll('.sq').forEach(function(cell) {
+        cell.addEventListener('click', function() {
+          var idx = parseInt(this.getAttribute('data-i'), 10);
+          anClick(idx);
+        });
+      });
+
+      var fenEl = $('an-fen');
+      if (fenEl) fenEl.value = window.__chessBridge.stateToFen(st);
+    }
+
+    function anClick(idx) {
+      var st = AN.states[AN.step];
+      if (AN.sel >= 0) {
+        var m = legalMoves(st).find(function(x) { return x.from === AN.sel && x.to === idx; });
+        if (m) { anMakeMove(m); return; }
+      }
+      var p = st.b[idx];
+      AN.sel = p && p[0] === st.turn ? idx : -1;
+      anDrawBoard();
+    }
+
+    function anMakeMove(m) {
+      var st = AN.states[AN.step];
+      var ns = applyMove(st, m);
+      AN.states = AN.states.slice(0, AN.step + 1);
+      AN.states.push(ns);
+      AN.step++;
+      AN.sel = -1;
+      AN.lastFrom = m.from;
+      AN.lastTo = m.to;
+      anDrawBoard();
+      playMove();
+
+      var fen = window.__chessBridge.stateToFen(ns);
+      if (window.StockfishAnalyzer) {
+        window.StockfishAnalyzer.setPosition(fen);
+        if (!window.StockfishAnalyzer.isRunning()) {
+          window.StockfishAnalyzer.start();
+        }
+      }
+    }
+
+    function anBack() {
+      if (AN.step > 0) {
+        AN.step--;
+        AN.sel = -1;
+        AN.lastFrom = -1; AN.lastTo = -1;
+        anDrawBoard();
+        var fen = window.__chessBridge.stateToFen(AN.states[AN.step]);
+        if (window.StockfishAnalyzer) {
+          window.StockfishAnalyzer.setPosition(fen);
+          if (!window.StockfishAnalyzer.isRunning()) window.StockfishAnalyzer.start();
+        }
+      }
+    }
+
+    function anForward() {
+      if (AN.step < AN.states.length - 1) {
+        AN.step++;
+        AN.sel = -1;
+        anDrawBoard();
+        var fen = window.__chessBridge.stateToFen(AN.states[AN.step]);
+        if (window.StockfishAnalyzer) {
+          window.StockfishAnalyzer.setPosition(fen);
+          if (!window.StockfishAnalyzer.isRunning()) window.StockfishAnalyzer.start();
+        }
+      }
+    }
+
+    function anFlip() {
+      AN.flip = !AN.flip;
+      anDrawBoard();
+      anClearArrows();
+    }
+
+    function anReset() {
+      AN.states = [startState()];
+      AN.step = 0;
+      AN.sel = -1;
+      AN.lastFrom = -1; AN.lastTo = -1;
+      AN.flip = false;
+      anDrawBoard();
+      anClearArrows();
+      var fenEl = $('an-fen');
+      if (fenEl) fenEl.value = window.__chessBridge.stateToFen(startState());
+      if (window.StockfishAnalyzer) {
+        var fen = window.__chessBridge.stateToFen(startState());
+        window.StockfishAnalyzer.setPosition(fen);
+        window.StockfishAnalyzer.start();
+      }
+    }
+
+    function anSetFenFromInput() {
+      var fenEl = $('an-fen');
+      if (!fenEl) return;
+      try {
+        var st = parseFEN(fenEl.value);
+        AN.states = [st];
+        AN.step = 0;
+        AN.sel = -1;
+        AN.lastFrom = -1; AN.lastTo = -1;
+        AN.flip = false;
+        anDrawBoard();
+        anClearArrows();
+        if (window.StockfishAnalyzer) {
+          window.StockfishAnalyzer.setPosition(fenEl.value);
+          window.StockfishAnalyzer.start();
+        }
+      } catch (e) {}
+    }
+
+    function anClearArrows() {
+      var svg = $('an-arrows');
+      if (svg) svg.innerHTML = '';
+    }
+
+    function anDrawArrows(arrows, st) {
+      var svg = $('an-arrows');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      var box = $('analyzer-board');
+      if (!box) return;
+
+      var flip = AN.flip;
+      var sqSize = box.clientWidth / 8;
+
+      function sqCenter(idx) {
+        var r = Math.floor(idx / 8);
+        var f = idx % 8;
+        if (flip) { r = 7 - r; f = 7 - f; }
+        return { x: (f + 0.5) * sqSize, y: (r + 0.5) * sqSize };
+      }
+
+      arrows.forEach(function(a) {
+        var c1 = sqCenter(a.from);
+        var c2 = sqCenter(a.to);
+
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', c1.x);
+        line.setAttribute('y1', c1.y);
+        line.setAttribute('x2', c2.x);
+        line.setAttribute('y2', c2.y);
+        line.setAttribute('class', 'arrow-line ' + a.color);
+        svg.appendChild(line);
+
+        var dx = c2.x - c1.x;
+        var dy = c2.y - c1.y;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 1) return;
+        var ux = dx / len;
+        var uy = dy / len;
+        var perpX = -uy;
+        var perpY = ux;
+        var headLen = 14;
+        var headW = 8;
+
+        var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        var p1x = c2.x - ux * headLen;
+        var p1y = c2.y - uy * headLen;
+        var p2x = p1x + perpX * headW;
+        var p2y = p1y + perpY * headW;
+        var p3x = p1x - perpX * headW;
+        var p3y = p1y - perpY * headW;
+        poly.setAttribute('points', c2.x + ',' + c2.y + ' ' + p2x + ',' + p2y + ' ' + p3x + ',' + p3y);
+        poly.setAttribute('class', 'arrow-line ' + a.color);
+        svg.appendChild(poly);
+
+        if (a.color === 'green' && a.score) {
+          var midX = (c1.x + c2.x) / 2;
+          var midY = (c1.y + c2.y) / 2;
+          var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', midX);
+          text.setAttribute('y', midY - 5);
+          text.setAttribute('class', 'arrow-badge');
+          text.textContent = a.score;
+          svg.appendChild(text);
+        }
+      });
+    }
+
+    // Кнопки управления анализатором
+    function anInitButtons() {
+      var btnPlay = $('an-btn-play');
+      var btnBack = $('an-btn-back');
+      var btnFwd = $('an-btn-fwd');
+      var btnFlip = $('an-btn-flip');
+      var btnReset = $('an-btn-reset');
+      var btnCopy = $('an-fen-copy');
+
+      if (btnPlay) btnPlay.onclick = function() {
+        var running = window.StockfishAnalyzer && window.StockfishAnalyzer.isRunning();
+        if (running) {
+          window.StockfishAnalyzer.stop();
+          btnPlay.textContent = '▶ Старт';
+          btnPlay.classList.remove('on');
+          anClearArrows();
+        } else {
+          var fen = $('an-fen').value;
+          if (window.StockfishAnalyzer) {
+            window.StockfishAnalyzer.setPosition(fen);
+            window.StockfishAnalyzer.start();
+          }
+          btnPlay.textContent = '⏸ Пауза';
+          btnPlay.classList.add('on');
+        }
+      };
+      if (btnBack) btnBack.onclick = anBack;
+      if (btnFwd) btnFwd.onclick = anForward;
+      if (btnFlip) btnFlip.onclick = anFlip;
+      if (btnReset) btnReset.onclick = anReset;
+      if (btnCopy) btnCopy.onclick = function() {
+        var fenEl = $('an-fen');
+        if (!fenEl) return;
+        fenEl.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        var old = btnCopy.textContent;
+        btnCopy.textContent = 'Скопировано!';
+        setTimeout(function() { btnCopy.textContent = old; }, 1200);
+      };
+    }
+
+    // Инициализация анализатора
+    function anInit() {
+      anDrawBoard();
+      anInitButtons();
+
+      var fenEl = $('an-fen');
+      if (fenEl) {
+        fenEl.onclick = function() { this.select(); };
+      }
+    }
+
+    anInit();
   /*UI-END*/

@@ -11,7 +11,7 @@ window.StockfishAnalyzer = (function() {
   var currentFen = null;
   var listeners = [];
   var depth = 16;
-  var multiPV = 3;
+  var multiPV = 2;
 
   function initWorker() {
     if (typeof Worker === 'undefined') {
