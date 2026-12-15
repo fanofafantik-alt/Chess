@@ -142,6 +142,28 @@
                 </div>
               </div>
 
+              <!-- ПАНЕЛЬ АНАЛИЗА Stockfish (бесплатная версия) -->
+              <div class="analysis-panel" id="analysis-panel">
+                <div class="analysis-head">
+                  <span class="analysis-title">Анализ позиции</span>
+                  <span class="analysis-status" id="analysis-status">Готов</span>
+                </div>
+                <div class="analysis-eval" id="analysis-eval">0.0</div>
+                <div class="analysis-best">
+                  <span class="best-label">Лучший ход:</span>
+                  <span class="best-san" id="best-san">—</span>
+                  <span class="best-uci" id="best-uci">—</span>
+                </div>
+                <div class="analysis-variations">
+                  <span class="var-label">Варианты:</span>
+                  <div class="var-list" id="var-list"></div>
+                </div>
+                <div class="analysis-controls">
+                  <button class="btn btn-analyze" id="btn-analyze">Анализировать</button>
+                  <button class="btn btn-analyze btn-stop" id="btn-stop" disabled>Стоп</button>
+                </div>
+              </div>
+
               <!-- Правая часть: текстовое пояснение -->
               <div class="explain" id="explain">
                 <div class="exp-head">
@@ -281,6 +303,7 @@
   </div>
 
   <script src="openings.js"></script>
+  <script src="engine-manager.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

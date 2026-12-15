@@ -910,4 +910,174 @@ if (!Array.isArray(window.CATEGORIES)) {
     $("btn-train").onclick = () => { if (TR.on) { stopTraining(); step = 0; render(); } else startTraining(); };
     $("board").addEventListener("click", e => { if (!TR.on) return; const q = e.target.closest(".sq"); if (q) trClick(+q.dataset.i); });
     buildCatTabs(); buildSideTabs(); selectLesson(0); tInit(); initNav(); probeLichess();
-/*UI-END*/
+
+    // ============================================================
+    // МОСТ К АНАЛИЗАТОРУ Stockfish (window.__chessBridge)
+    // Даёт engine-manager.js доступ к внутренним функциям доски
+    // ============================================================
+    function stateToFen(st) {
+      let fen = '';
+      for (let r = 7; r >= 0; r--) {
+        let empty = 0;
+        for (let f = 0; f < 8; f++) {
+          const p = st.b[r * 8 + f];
+          if (!p) { empty++; continue; }
+          if (empty > 0) { fen += empty; empty = 0; }
+          fen += p[0] === 'w' ? p[1] : p[1].toLowerCase();
+        }
+        if (empty > 0) fen += empty;
+        if (r > 0) fen += '/';
+      }
+      fen += ' ' + st.turn;
+      let cs = '';
+      if (st.castle.wK) cs += 'K';
+      if (st.castle.wQ) cs += 'Q';
+      if (st.castle.bK) cs += 'k';
+      if (st.castle.bQ) cs += 'q';
+      fen += ' ' + (cs || '-');
+      fen += ' ' + (st.ep >= 0 ? FILES[st.ep % 8] + (Math.floor(st.ep / 8) + 1) : '-');
+      fen += ' 0 1';
+      return fen;
+    }
+    function fenForCurrentLesson() {
+      const st = TR.on ? states[TR.i] : states[step];
+      return stateToFen(st);
+    }
+
+    window.__chessBridge = {
+      sqIdx: sqIdx,
+      parseFEN: parseFEN,
+      applyMove: applyMove,
+      legalMoves: legalMoves,
+      tSan: tSan,
+      tUci: tUci,
+      inCheck: inCheck,
+      isAttacked: isAttacked,
+      startState: startState,
+      stateToFen: stateToFen,
+      FILES: FILES
+    };
+
+    // Подписка на обновления анализатора
+    if (window.StockfishAnalyzer) {
+      window.StockfishAnalyzer.onUpdate(function(data) {
+        if (data.type === 'info') {
+          var el = $('analysis-eval');
+          var statusEl = $('analysis-status');
+          var bestSanEl = $('best-san');
+          var bestUciEl = $('best-uci');
+          var varList = $('var-list');
+          if (!el) return;
+
+          // Оценка позиции
+          var txt = '0.0';
+          var cls = '';
+          if (data.scoreMate !== null) {
+            txt = (data.scoreMate > 0 ? '+' : '-') + '#' + Math.abs(data.scoreMate);
+            cls = data.scoreMate > 0 ? 'plus' : 'minus';
+          } else if (data.scoreCp !== null) {
+            var st = window.__chessBridge.parseFEN(data.fen || '');
+            var sideToMove = st ? st.turn : 'w';
+            var val = sideToMove === 'w' ? data.scoreCp : -data.scoreCp;
+            var abs = Math.abs(val);
+            var sign = val >= 0 ? '+' : '−';
+            txt = sign + (abs / 100).toFixed(1);
+            cls = val >= 0 ? 'plus' : 'minus';
+          }
+          el.textContent = txt;
+          el.className = 'analysis-eval' + (cls ? ' ' + cls : '');
+
+          if (statusEl) statusEl.textContent = 'Вычисляется… (глубина ' + data.depth + ')';
+          if (statusEl) statusEl.className = 'analysis-status running';
+
+          // Варианты продолжения
+          if (varList && data.pv && data.pv.length > 0) {
+            var san = window.__chessBridge && window.__chessBridge.tSan ? window.__chessBridge.tSan : null;
+            var st0 = window.__chessBridge && window.__chessBridge.parseFEN ? window.__chessBridge.parseFEN(data.fen) : null;
+            var html = '';
+            for (var v = 0; v < data.pv.length; v += 2) {
+              var mv = data.pv[v];
+              var disp = mv;
+              if (san && st0) {
+                try {
+                  var m0 = window.__chessBridge.legalMoves(st0).find(function(x) {
+                    return x.from === window.__chessBridge.sqIdx(mv.slice(0,2)) && x.to === window.__chessBridge.sqIdx(mv.slice(2,4));
+                  });
+                  if (m0) disp = san(st0, m0);
+                } catch(e) {}
+              }
+              html += '<div class="var-item"><span class="var-rank">' + Math.floor(v/2 + 1) + '.</span><span class="var-moves">' + disp + '</span></div>';
+              if (v + 1 < data.pv.length) {
+                html += '<div class="var-item" style="opacity:0.6"><span class="var-rank">…</span><span class="var-moves">' + data.pv[v+1] + '</span></div>';
+              }
+            }
+            varList.innerHTML = html || '<span style="color:var(--muted)">Вычисляется…</span>';
+          }
+        } else if (data.type === 'bestmove') {
+          var el = $('best-san');
+          var uciEl = $('best-uci');
+          var statusEl = $('analysis-status');
+          if (el) el.textContent = data.san || '—';
+          if (uciEl) uciEl.textContent = data.uci || '—';
+          if (statusEl) { statusEl.textContent = 'Готово'; statusEl.className = 'analysis-status'; }
+        } else if (data.type === 'stopped') {
+          var statusEl = $('analysis-status');
+          if (statusEl) { statusEl.textContent = 'Остановлен'; statusEl.className = 'analysis-status'; }
+        }
+      });
+    }
+
+    // Кнопки панели анализа
+    var btnAnalyze = $('btn-analyze');
+    var btnStop = $('btn-stop');
+    if (btnAnalyze) btnAnalyze.onclick = function() {
+      var fen = fenForCurrentLesson();
+      window.StockfishAnalyzer.setPosition(fen);
+      window.StockfishAnalyzer.start();
+      btnAnalyze.disabled = true;
+      btnStop.disabled = false;
+    };
+    if (btnStop) btnStop.onclick = function() {
+      window.StockfishAnalyzer.stop();
+      btnAnalyze.disabled = false;
+      btnStop.disabled = true;
+    };
+
+    // Авто-пересчёт при смене позиции в уроках
+    var _render = render;
+    render = function() {
+      _render();
+      if (window.StockfishAnalyzer && window.StockfishAnalyzer.isRunning()) {
+        window.StockfishAnalyzer.setPosition(fenForCurrentLesson());
+      }
+    };
+
+    // Очистка подсветки при смене хода в тренировке и задачах
+    var _trTry = trTry;
+    trTry = function(m) {
+      var result = _trTry(m);
+      window.StockfishAnalyzer.clearHighlight();
+      return result;
+    };
+
+    var _tTry = tTry;
+    tTry = function(m) {
+      var result = _tTry(m);
+      window.StockfishAnalyzer.clearHighlight();
+      return result;
+    };
+
+    var _tApplyUci = tApplyUci;
+    tApplyUci = function(k) {
+      var result = _tApplyUci(k);
+      window.StockfishAnalyzer.clearHighlight();
+      return result;
+    };
+
+    var _tNext = tNext;
+    tNext = function() {
+      window.StockfishAnalyzer.clearHighlight();
+      return _tNext();
+    };
+
+  /*UI-END*/

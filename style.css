@@ -380,10 +380,91 @@ footer h4 { color: var(--text); margin-bottom: 6px; }
 .copyright { margin-top: 18px; text-align: center; font-size: 0.8rem; }
 
 /* ============================================================
-   АДАПТИВНОСТЬ
-   Экран уже 1000px: доска и текст идут в столбик.
-   Экран уже 900px: меню слева превращается в нижнюю панель.
+   ПАНЕЛЬ АНАЛИЗА Stockfish (чёрно-зелёный стиль сайта)
    ============================================================ */
+.analysis-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-soft);
+}
+.analysis-head {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.analysis-title { font-weight: 700; color: var(--text); font-size: 1rem; }
+.analysis-status {
+  font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  padding: 2px 8px; border-radius: 999px; background: var(--graphite);
+  border: 1px solid var(--border);
+}
+.analysis-status.running { color: var(--accent); border-color: var(--accent); background: rgba(132,169,90,.12); }
+
+.analysis-eval {
+  font-size: 1.5rem; font-weight: 800; text-align: center;
+  color: var(--text); padding: 6px 0;
+  border-radius: 8px; background: var(--graphite);
+  border: 1px solid var(--border);
+}
+.analysis-eval.plus { color: var(--accent); }
+.analysis-eval.minus { color: #e0a0a0; }
+
+.analysis-best { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.best-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; flex: none; }
+.best-san { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+.best-uci { color: var(--muted); font-family: ui-monospace, Menlo, monospace; font-size: 0.9rem; }
+
+.analysis-variations { display: flex; flex-direction: column; gap: 6px; }
+.var-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.var-list { display: flex; flex-direction: column; gap: 4px; }
+.var-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.9rem; font-family: ui-monospace, Menlo, monospace;
+  padding: 6px 8px; border-radius: 8px;
+  background: var(--graphite); border: 1px solid var(--border);
+  color: var(--text);
+}
+.var-item .var-rank { flex: none; width: 16px; color: var(--muted); font-weight: 700; }
+.var-item .var-moves { flex: 1; }
+.var-item .var-score {
+  flex: none; color: var(--muted); font-size: 0.85rem;
+}
+
+.analysis-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-analyze { width: 100%; }
+.btn-stop { background: var(--graphite); color: var(--text); border: 1px solid var(--border); }
+.btn-stop:hover:not(:disabled) { border-color: #b24a4a; background: rgba(178,74,74,.15); color: #e0a0a0; }
+.btn-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Подсветка лучшего хода на доске */
+.sq.best-from::before {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(132, 169, 90, 0.45); z-index: 3;
+}
+.sq.best-to::after {
+  content: ""; position: absolute; left: 30%; top: 30%; width: 40%; height: 40%;
+  border-radius: 50%; background: rgba(132, 169, 90, 0.65);
+  z-index: 3; pointer-events: none;
+}
+.sq.best-to.cap::after {
+  left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 0;
+  background: none; border: 3px solid rgba(132, 169, 90, 0.65); box-sizing: border-box;
+}
+
+/* Адаптивность панели анализа */
+@media (max-width: 900px) {
+  .analysis-panel { padding: 12px; margin-top: 12px; }
+  .analysis-eval { font-size: 1.2rem; }
+  .analysis-controls { grid-template-columns: 1fr; }
+  .analysis-best { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .best-uci { margin-left: 0; }
+}
+
+/* АДАПТИВНОСТЬ */
 @media (max-width: 1000px) {
   .lesson { grid-template-columns: 1fr; }
   .features, .steps, .overview { grid-template-columns: 1fr; }
