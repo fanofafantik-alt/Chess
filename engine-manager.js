@@ -8,7 +8,10 @@ window.StockfishAnalyzer = (function() {
 
   var worker = null;
   var isRunning = false;
-  var currentFen = null;
+  var currentFen = null;    // позиция, которую нужно анализировать
+  var searchFen = null;     // позиция, которую движок считает прямо сейчас
+  var searching = false;    // ждём bestmove от текущего расчёта
+  var restart = false;      // позиция сменилась: после bestmove начать заново
   var listeners = [];
   var depth = 16;
   var multiPV = 2;
@@ -36,7 +39,23 @@ window.StockfishAnalyzer = (function() {
     if (msg.indexOf('info') === 0) { onInfo(msg); return; }
   }
 
+  function go() {
+    searchFen = currentFen;
+    searching = true;
+    restart = false;
+    worker.postMessage('position fen ' + searchFen);
+    worker.postMessage('go depth ' + depth);
+  }
+
+  // Прервать старый расчёт; новый начнётся, когда движок ответит bestmove
+  function interrupt() {
+    if (!searching || restart) return;
+    restart = true;
+    worker.postMessage('stop');
+  }
+
   function onInfo(msg) {
+    if (restart || !isRunning) return;   // запоздавшие строки от прошлой позиции
     var parts = msg.split(/\s+/);
     var multipv = 1;
     var depthVal = 0;
@@ -71,22 +90,17 @@ window.StockfishAnalyzer = (function() {
     if (pv.length === 0 && scoreCp === null && scoreMate === null) return;
     notify({
       type: 'info', multipv: multipv, depth: depthVal,
-      scoreCp: scoreCp, scoreMate: scoreMate, pv: pv, fen: currentFen
+      scoreCp: scoreCp, scoreMate: scoreMate, pv: pv, fen: searchFen
     });
   }
 
   function onBestmove(msg) {
-    var parts = msg.split(/\s+/);
-    var uci = parts[1];
+    var uci = msg.split(/\s+/)[1];
+    searching = false;
+    if (restart) { if (isRunning) go(); return; }
+    if (!isRunning) return;
     isRunning = false;
-    var san = uciToSan(currentFen, uci);
-    var from = -1, to = -1;
-    if (uci && uci.length >= 4) {
-      from = sqIdxFromUci(uci.slice(0, 2));
-      to = sqIdxFromUci(uci.slice(2, 4));
-    }
-    notify({ type: 'bestmove', uci: uci, san: san, from: from, to: to, fen: currentFen });
-    applyHighlight(from, to);
+    notify({ type: 'bestmove', uci: uci, fen: searchFen });
   }
 
   function notify(data) {
@@ -99,26 +113,19 @@ window.StockfishAnalyzer = (function() {
     init: function() { initWorker(); },
     start: function() {
       initWorker();
-      if (!worker || !currentFen || isRunning) return;
+      if (!worker || !currentFen) return;
       isRunning = true;
-      worker.postMessage('stop');
-      worker.postMessage('position fen ' + currentFen);
-      worker.postMessage('go depth ' + depth);
+      if (!searching) go();
     },
     stop: function() {
-      if (worker) worker.postMessage('stop');
       isRunning = false;
-      clearHighlight();
+      restart = false;
+      if (searching && worker) worker.postMessage('stop');
       notify({ type: 'stopped' });
     },
     setPosition: function(fen) {
       currentFen = fen;
-      clearHighlight();
-      if (isRunning && worker) {
-        worker.postMessage('stop');
-        worker.postMessage('position fen ' + fen);
-        worker.postMessage('go depth ' + depth);
-      }
+      interrupt();
     },
     onUpdate: function(cb) {
       listeners.push(cb);
@@ -134,53 +141,6 @@ window.StockfishAnalyzer = (function() {
     isRunning: function() { return isRunning; }
   };
 
-  function sqIdxFromUci(sq) {
-    return (sq.charCodeAt(1) - 49) * 8 + (sq.charCodeAt(0) - 97);
-  }
-
-  function uciToSan(fen, uci) {
-    if (!uci) return '—';
-    var bridge = window.__chessBridge;
-    if (!bridge) return uci;
-    try {
-      var st = bridge.parseFEN(fen);
-      var from = sqIdxFromUci(uci.slice(0, 2));
-      var to = sqIdxFromUci(uci.slice(2, 4));
-      var promo = uci.length > 4 ? uci[4].toUpperCase() : '';
-      var move = bridge.legalMoves(st).find(function(m) {
-        if (m.from !== from || m.to !== to) return false;
-        if (m.promo && promo) return m.promoTo === promo;
-        if (m.promo && !promo) return false;
-        return true;
-      });
-      if (!move) return uci;
-      if (move.promo && promo) move.promoTo = promo;
-      return bridge.tSan(st, move);
-    } catch (e) { return uci; }
-  }
-
-  function applyHighlight(from, to) {
-    clearHighlight();
-    if (from < 0 || to < 0) return;
-    ['board', 'tboard'].forEach(function(id) {
-      var box = document.getElementById(id);
-      if (!box) return;
-      var fromEl = box.querySelector('.sq[data-i="' + from + '"]');
-      var toEl = box.querySelector('.sq[data-i="' + to + '"]');
-      if (fromEl) fromEl.classList.add('best-from');
-      if (toEl) toEl.classList.add('best-to');
-    });
-  }
-
-  function clearHighlight() {
-    ['board', 'tboard'].forEach(function(id) {
-      var box = document.getElementById(id);
-      if (!box) return;
-      box.querySelectorAll('.sq.best-from, .sq.best-to').forEach(function(el) {
-        el.classList.remove('best-from', 'best-to');
-      });
-    });
-  }
 })();
 
 window.StockfishAnalyzer.init();

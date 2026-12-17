@@ -63,7 +63,7 @@
              Кнопка «Начать обучение» ведёт по якорю #lessons к урокам.
              Тексты можно свободно менять.
              ============================================================ -->
-        <section id="home" class="section active">
+        <section id="home" class="section">
           <header class="hero">
             <svg class="deco" id="deco" viewBox="8 1 29 40" aria-hidden="true"></svg>
             <h1>Шахматные <span>уроки</span></h1>
@@ -220,7 +220,8 @@
             <div class="tfilter-row"><span class="tflabel">Тема</span><div class="tfilter" id="tgroups"></div></div>
             <div class="tfilter-row"><span class="tflabel">Сложность</span><div class="tfilter" id="tlevels"></div></div>
             <p class="sub" id="tinfo" style="margin-bottom:14px"></p>
-            <div class="lesson">
+            <p class="sub" id="t-pick">Нажмите на тему или сложность — и появится доска с задачей.</p>
+            <div class="lesson" id="tplay" hidden>
               <div class="board tboard" id="tboard"></div>
               <div class="explain tpanel">
                 <h3 id="t-goal"></h3>

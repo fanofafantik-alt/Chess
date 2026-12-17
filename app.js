@@ -565,38 +565,21 @@ if (!Array.isArray(window.CATEGORIES)) {
       setTimeout(() => { TR.wrong = -1; if (TR.on && !TR.done) drawBoard(); }, 600);
     }
 
-    // ---------- Переключение разделов: показывается только выбранный ----------
+    // ---------- Все разделы идут друг за другом; меню прокручивает и подсвечивает ----------
     function initSections() {
-      var sections = document.querySelectorAll('section.section');
-      var links = document.querySelectorAll('#nav a[data-t]');
-      function show(id) {
-        if (!document.getElementById(id)) id = 'home';
-        sections.forEach(function(s) {
-          s.classList.toggle('active', s.id === id);
-        });
-        links.forEach(function(a) {
-          a.classList.toggle('active', a.dataset.t === id);
-        });
-        try { history.pushState(null, '', '#' + id); } catch (e) {}
-        if (id === 'analyzer') {
-          anDrawBoard();
-          anRenderHistory();
-          anStartAnalysis(window.__chessBridge.stateToFen(AN.states[AN.step]));
-        }
+      const sections = Array.from(document.querySelectorAll('section.section'));
+      const links = document.querySelectorAll('#nav a[data-t]');
+      function mark() {
+        let id = sections[0].id;
+        sections.forEach(s => { if (s.getBoundingClientRect().top <= window.innerHeight * 0.35) id = s.id; });
+        links.forEach(a => a.classList.toggle('active', a.dataset.t === id));
       }
-      document.body.addEventListener('click', function(e) {
-        var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
-        if (!a) return;
-        var id = a.getAttribute('href');
-        if (!id) return;
-        id = id.slice(1);
-        if (document.getElementById(id)) {
-          e.preventDefault();
-          show(id);
-        }
-      });
-      var hash = location.hash.replace(/^#/, '');
-      show(hash && document.getElementById(hash) ? hash : 'home');
+      window.addEventListener('scroll', mark, { passive: true });
+      window.addEventListener('resize', mark);
+      const target = location.hash && document.getElementById(location.hash.slice(1));
+      if (target) target.scrollIntoView();
+      mark();
+      anStartAnalysis(window.__chessBridge.stateToFen(AN.states[AN.step]));
     }
 
 
@@ -612,6 +595,7 @@ if (!Array.isArray(window.CATEGORIES)) {
     const tSolvedIds = new Set();      // решённые задачи (в этой сессии)
     const tTaint = new Set();         // задачи, в которых были ошибки или показали решение (в серию не идут)
     let tSolvedCount = 0, tStreak = 0, tBest = 0;
+    let tOpened = false;              // доска задач скрыта, пока не выбрана тема или сложность
 
     let tCur = null, tMoves = [], tIdx = 0, tHist = [], tStartNum = 1;
     let tst = null, tPlayer = "w", tFlip = false, tsel = -1, tDone = false, tBusy = false;
@@ -696,12 +680,19 @@ if (!Array.isArray(window.CATEGORIES)) {
     // ---------- Фильтры (темы и сложность) ----------
     function tBuildFilters() {
       const themeIcons = { "Все темы": "♟", "Мат в 1 ход": "⚡", "Мат в 2 хода": "⚡", "Мат в 3 хода": "⚡", "Вилка / Двойной удар": "♞", "Связка": "♝", "Сквозной удар (копьё)": "♜", "Открытое нападение": "⚔️", "Выигрыш фигуры": "♛" };
-      $("tgroups").innerHTML = T_THEMES.map((g, i) => '<button class="tgroup' + (i === tThemeIdx ? " active" : "") + '" data-i="' + i + '"><span class="theme-icon">' + (themeIcons[g.name] || "♟") + '</span>' + g.name + '</button>').join("");
-      $("tgroups").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tThemeIdx = +b.dataset.i; tBuildFilters(); tNext(); });
+      $("tgroups").innerHTML = T_THEMES.map((g, i) => '<button class="tgroup' + (tOpened && i === tThemeIdx ? " active" : "") + '" data-i="' + i + '"><span class="theme-icon">' + (themeIcons[g.name] || "♟") + '</span>' + g.name + '</button>').join("");
+      $("tgroups").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tThemeIdx = +b.dataset.i; tOpen(); });
       const levelDots = { easy: "easy", mid: "mid", hard: "hard", any: "any" };
-      $("tlevels").innerHTML = T_LEVELS.map(l => '<button class="tgroup' + (l[0] === tLevel ? " active" : "") + '" data-k="' + l[0] + '"><span class="level-dot ' + l[0] + '"></span>' + l[1] + '</button>').join("");
-      $("tlevels").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tLevel = b.dataset.k; tBuildFilters(); tNext(); });
+      $("tlevels").innerHTML = T_LEVELS.map(l => '<button class="tgroup' + (tOpened && l[0] === tLevel ? " active" : "") + '" data-k="' + l[0] + '"><span class="level-dot ' + l[0] + '"></span>' + l[1] + '</button>').join("");
+      $("tlevels").querySelectorAll(".tgroup").forEach(b => b.onclick = () => { tLevel = b.dataset.k; tOpen(); });
       $("tinfo").textContent = T_THEMES[tThemeIdx].info + (tDbNote ? " " + tDbNote : "");
+    }
+    function tOpen() {
+      const first = !tOpened;
+      tOpened = true;
+      $("tplay").hidden = false; $("t-pick").hidden = true;
+      tBuildFilters(); tNext();
+      if (first) $("tplay").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
     function tStatsDraw() {
       $("t-solved").textContent = tSolvedCount;
@@ -912,7 +903,7 @@ if (!Array.isArray(window.CATEGORIES)) {
           tPuzzles = tNormalize(FALLBACK_PUZZLES);
           tDbNote = "Файл puzzles.json не загрузился — показаны встроенные задачи.";
         })
-        .then(() => { clearTimeout(timer); tLoading = false; tSetBusyUi(); tBuildFilters(); tNext(); });
+        .then(() => { clearTimeout(timer); tLoading = false; tSetBusyUi(); tBuildFilters(); if (tOpened) tNext(); });
     }
 
     // ---------- Запуск ----------
@@ -990,9 +981,13 @@ if (!Array.isArray(window.CATEGORIES)) {
     var anArrowEls = [];
 
     function anScoreUci(data) {
-      if (data.scoreMate !== null) return (data.scoreMate > 0 ? '+' : '−') + '#' + Math.abs(data.scoreMate);
+      var sign = data.fen && data.fen.split(' ')[1] === 'b' ? -1 : 1;   // Stockfish считает за того, чей ход
+      if (data.scoreMate !== null) {
+        var m = data.scoreMate * sign;
+        return (m > 0 ? '+' : '−') + '#' + Math.abs(m);
+      }
       if (data.scoreCp !== null) {
-        var v = data.scoreCp;
+        var v = data.scoreCp * sign;
         return (v >= 0 ? '+' : '−') + (Math.abs(v) / 100).toFixed(1);
       }
       return '';
@@ -1002,6 +997,15 @@ if (!Array.isArray(window.CATEGORIES)) {
       anCurrentFen = fen;
       anVars = { 1: null, 2: null };
       anClearArrows();
+      var st = parseFEN(fen);
+      if (!legalMoves(st).length) {          // партия окончена — считать нечего
+        if (window.StockfishAnalyzer) window.StockfishAnalyzer.stop();
+        $('an-eval').textContent = inCheck(st) ? 'Мат' : 'Пат';
+        $('an-eval').className = 'analyzer-eval';
+        $('an-status').textContent = 'Партия окончена';
+        $('an-status').className = 'analyzer-status';
+        return;
+      }
       if (window.StockfishAnalyzer) {
         window.StockfishAnalyzer.setPosition(fen);
         window.StockfishAnalyzer.start();
@@ -1012,7 +1016,7 @@ if (!Array.isArray(window.CATEGORIES)) {
       var arrows = [];
       [1, 2].forEach(function(vNum) {
         var vd = anVars[vNum];
-        if (!vd || !vd.pv || vd.pv.length < 2) return;
+        if (!vd || !vd.pv || vd.pv.length < 1) return;
         var s0 = window.__chessBridge.parseFEN(vd.fen || '');
         if (!s0) return;
         var m0 = window.__chessBridge.legalMoves(s0).find(function(x) {
@@ -1062,21 +1066,10 @@ if (!Array.isArray(window.CATEGORIES)) {
       var cur = v1 || v2;
       if (!cur) return;
 
-      var txt = '0.0';
-      var cls = '';
-      if (cur.scoreMate !== null) {
-        txt = (cur.scoreMate > 0 ? '+' : '−') + '#' + Math.abs(cur.scoreMate);
-        cls = cur.scoreMate > 0 ? 'plus' : 'minus';
-      } else if (cur.scoreCp !== null) {
-        var st = window.__chessBridge.parseFEN(cur.fen || '');
-        var sideToMove = st ? st.turn : 'w';
-        var val = sideToMove === 'w' ? cur.scoreCp : -cur.scoreCp;
-        var sign = val >= 0 ? '+' : '−';
-        txt = sign + (Math.abs(val) / 100).toFixed(1);
-        cls = val >= 0 ? 'plus' : 'minus';
-      }
+      var txt = anScoreUci(cur) || '0.0';
+      var cls = txt.charAt(0) === '+' ? 'plus' : 'minus';
       el.textContent = txt;
-      el.className = 'analyzer-eval' + (cls ? ' ' + cls : '');
+      el.className = 'analyzer-eval ' + cls;
 
       if (statusEl) {
         statusEl.textContent = 'Вычисляется… (глубина ' + cur.depth + ')';
@@ -1252,12 +1245,14 @@ if (!Array.isArray(window.CATEGORIES)) {
       if (!box) return;
 
       var flip = AN.flip;
-      var sqSize = box.clientWidth / 8;
+      var sqSize = 50;                      // координаты внутри SVG: доска 400×400
+      svg.setAttribute('viewBox', '0 0 400 400');
 
       function sqCenter(idx) {
         var r = Math.floor(idx / 8);
         var f = idx % 8;
-        if (flip) { r = 7 - r; f = 7 - f; }
+        // на экране сверху 8-я горизонталь, а на повёрнутой доске — 1-я
+        if (flip) f = 7 - f; else r = 7 - r;
         return { x: (f + 0.5) * sqSize, y: (r + 0.5) * sqSize };
       }
 

@@ -282,9 +282,8 @@ h2 { font-size: 1.5rem; font-weight: 700; }
 .sec > h2 { margin-bottom: 6px; }
 .sec > .sub { margin-bottom: 18px; }
 
-/* Показывается только один раздел за раз (переключение пунктов меню) */
-section.section { display: none; }
-section.section.active { display: block; }
+/* Доска задач скрыта, пока человек не выбрал тему */
+.lesson[hidden], #t-pick[hidden] { display: none; }
 
 /* Преимущества (3 карточки под шапкой) — стекло */
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
