@@ -1,0 +1,136 @@
+/* ============================================================
+   НОВОГОДНЯЯ ТЕМА
+   Всё включается классом «xmas» на <body> (его ставит xmas.js).
+   Без этого класса сайт выглядит как раньше — ползунок «Новый год»
+   в меню просто включает и выключает эти стили.
+   Чтобы убрать тему совсем: удалите xmas.css и xmas.js
+   и две строчки подключения в index.html.
+   ============================================================ */
+
+/* ---------- Ползунок-выключатель (виден всегда) ---------- */
+.xtoggle {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;
+  font-size: .88rem; font-weight: 600; color: var(--muted);
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(255, 255, 255, .03); position: relative;
+  transition: border-color .2s, color .2s;
+}
+.xtoggle:hover { border-color: var(--border-hover); color: var(--text); }
+.xtoggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.xt-ico { font-size: 1.1rem; line-height: 1; }
+.xt-track {
+  margin-left: auto; width: 42px; height: 24px; border-radius: 12px; flex: none;
+  background: #4a4c43; position: relative; transition: background .25s;
+}
+.xt-knob {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .25s;
+}
+.xtoggle input:checked + .xt-track { background: #d62b32; }
+.xtoggle input:checked + .xt-track .xt-knob { transform: translateX(18px); }
+.xtoggle input:focus-visible + .xt-track { outline: 2px solid #fff; outline-offset: 2px; }
+.sidebar .xtoggle { margin-top: auto; }
+.sidebar .xtoggle + .quote { margin-top: 14px; }
+.m-top .xtoggle { margin-left: auto; padding: 6px 8px; gap: 8px; }
+.m-top .xt-text { display: none; }
+@media (max-width: 900px) { .sidebar .xtoggle { display: none; } }
+
+/* Элементы темы скрыты, пока тема выключена */
+.x-snow, .x-garland, .x-drift, .x-badge, .xhat { display: none; }
+.x-snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+.xmas .x-snow { display: block; }
+
+/* ---------- Цвета: зимняя ночь, зелёный и красный ---------- */
+body.xmas {
+  --bg: #0e1621; --side: #0a111a; --panel: #152130; --panel-2: #1d2c3f;
+  --glass: #152130; --glass-border: 1px solid #2a3d55;
+  --text: #eaf1f8; --muted: #9db0c6;
+  --accent: #58b87a; --accent-end: #7fd49b; --accent-hover: #7fd49b;
+  --accent-glow: rgba(88, 184, 122, .4); --accent-ink: #06210f;
+  --graphite: #1d2c3f; --graphite-hover: #26384f;
+  --border: #2a3d55; --border-hover: #43607f;
+  background: radial-gradient(ellipse 120% 70% at 50% 0%, #1a2d45 0%, #0e1621 62%) fixed;
+}
+.xmas .hero h1 span { color: #ff6b6b; text-shadow: 0 0 24px rgba(255, 80, 80, .35); }
+.xmas .nav a.active { background: rgba(214, 43, 50, .16); }
+.xmas .nav a.active svg { color: #ff6b6b; }
+.xmas .quote::after { background: #d62b32; }
+.xmas .sidebar { box-shadow: 4px 0 24px rgba(0, 0, 0, .4), inset -1px 0 0 rgba(255, 255, 255, .04); }
+
+/* ---------- Плашка «С наступающим» ---------- */
+.xmas .x-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  padding: 6px 14px; border-radius: 999px; font-size: .9rem; font-weight: 700;
+  background: rgba(214, 43, 50, .18); border: 1px solid rgba(255, 107, 107, .5); color: #ffd9d9;
+  box-shadow: 0 0 18px rgba(214, 43, 50, .25);
+}
+
+/* ---------- Шапка Деда Мороза на слоне ---------- */
+.xmas .xhat { display: inline; }
+.xmas .hero .deco { opacity: 1; }
+.xmas .hero .deco > g:not(.xhat) { opacity: .42; }
+@media (max-width: 900px) {
+  .xmas .hero .deco { opacity: 1; }
+  .xmas .hero .deco { height: 240px; right: 2%; }
+  .xmas .hero .deco > g:not(.xhat) { opacity: .2; }
+  .xmas .hero .deco .xhat { opacity: .95; }
+}
+/* маленькая шапка на логотипе в меню */
+.xmas #logo, .xmas #logo-m { overflow: visible; }
+
+/* ---------- Снег лежит на карточках ---------- */
+.xmas .card, .xmas .feat, .xmas .step { position: relative; }
+.xmas .card::before, .xmas .feat::before, .xmas .step::before {
+  content: ""; position: absolute; left: 12px; right: 12px; top: -10px; height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22' viewBox='0 0 80 22'%3E%3Cpath d='M0,10 C6,2 14,2 20,8 C26,13 34,12 40,6 C46,1 54,1 60,7 C66,12 74,12 80,10 L80,14 C76,14 74,19 70,19 C66,19 65,14 60,14 L44,14 C42,14 42,17 39,17 C36,17 36,14 34,14 L18,14 C16,14 16,20 12,20 C8,20 8,14 4,14 L0,14 Z' fill='%23f4f9ff'/%3E%3C/svg%3E") round no-repeat;
+  background-size: auto 22px;
+  pointer-events: none; z-index: 2;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35));
+}
+.xmas .feat::before, .xmas .step::before { left: 10px; right: 10px; }
+.xmas footer { position: relative; }
+.xmas footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22' viewBox='0 0 80 22'%3E%3Cpath d='M0,0 L80,0 L80,10 C74,16 66,16 60,10 C54,5 46,5 40,11 C34,16 26,16 20,10 C14,5 6,5 0,10 Z' fill='%23f4f9ff' fill-opacity='.9'/%3E%3C/svg%3E") round no-repeat;
+  background-size: auto 22px;
+  pointer-events: none;
+}
+
+/* ---------- Гирлянда ---------- */
+.x-garland {
+  position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 60; pointer-events: none;
+  margin: 0; padding: 0; list-style: none; overflow: hidden; white-space: nowrap; font-size: 0;
+}
+.xmas .x-garland { display: block; }
+.x-garland li {
+  display: inline-block; position: relative; width: 60px; height: 40px; vertical-align: top;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='16' viewBox='0 0 60 16'%3E%3Cpath d='M0,1 Q30,18 60,1' fill='none' stroke='%23101810' stroke-width='2'/%3E%3C/svg%3E") no-repeat left top;
+}
+.x-garland li::before {          /* патрон */
+  content: ""; position: absolute; left: 27px; top: 7px; width: 6px; height: 5px;
+  background: #1c2a1c; border-radius: 1px;
+}
+.x-garland li::after {           /* лампочка */
+  content: ""; position: absolute; left: 25px; top: 11px; width: 10px; height: 15px;
+  border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+  background: var(--c); box-shadow: 0 0 12px 4px var(--c);
+  animation: xtwinkle 1.8s infinite ease-in-out; animation-delay: var(--d);
+}
+@keyframes xtwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ---------- Сугроб, ёлки и снеговик внизу страницы ---------- */
+.xmas .x-drift { display: block; position: relative; height: 150px; margin-top: 8px; overflow: hidden; pointer-events: none; }
+.x-drift .x-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 100px; }
+.x-drift .x-tree { position: absolute; bottom: 38px; height: 110px; width: auto; }
+.x-drift .x-tree1 { left: 7%; }
+.x-drift .x-tree2 { left: calc(7% + 58px); height: 78px; bottom: 34px; }
+.x-drift .x-snowman { position: absolute; right: 9%; bottom: 36px; height: 100px; width: auto; }
+.x-tree .xb { animation: xtwinkle 1.6s infinite ease-in-out; }
+.x-tree .xb:nth-of-type(2n) { animation-delay: .5s; }
+.x-tree .xb:nth-of-type(3n) { animation-delay: 1s; }
+@media (max-width: 900px) { .xmas .x-drift { margin-bottom: 62px; } }
+
+/* ---------- Если в системе включено «меньше анимации» ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .x-garland li::after, .x-tree .xb { animation: none; }
+}

@@ -13,6 +13,7 @@
          app.js       — вся логика: доска, движок ходов, задачи
          move.mp3     — звук хода (необязательно)
          puzzles.json — база задач (необязательно, есть запасные)
+         xmas.css, xmas.js — новогодняя тема (снег, гирлянда, ползунок «Новый год» в меню)
        Порядок подключения скриптов важен: сначала openings.js, потом app.js.
        Сайт работает и при открытии файла напрямую (file:///): внешние
        библиотеки не нужны. Из сети подгружаются только красивые фигуры
@@ -20,6 +21,7 @@
        ============================================================ -->
 
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="xmas.css">
 </head>
 <body>
 
@@ -314,5 +316,6 @@
   <script src="openings.js"></script>
   <script src="engine-manager.js"></script>
   <script src="app.js"></script>
+  <script src="xmas.js"></script>
 </body>
 </html>
