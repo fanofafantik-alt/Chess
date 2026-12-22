@@ -29,8 +29,17 @@
       '</g>';
   }
 
+  /* Колпак для большого слона на главной: сидит на макушке митры (центр x=22.5) */
+  var heroHat =
+    '<g class="xhat" transform="rotate(-7 22.5 14)">' +
+      '<path d="M17.6 14C17.8 8.6 20 4.6 23.4 4.4c3.2-.2 6.3 2 7.6 6.2-1.7-1.4-3.4-1.5-4.4-.3-.8 1.1.2 2.4.8 3.7z" fill="#d62b32"/>' +
+      '<path d="M17.6 14C17.8 8.6 20 4.6 23.4 4.4c-2.4 2.2-3.4 5.600-3.200 9.600z" fill="#a8161e" opacity=".55"/>' +
+      '<path d="M16.4 13.7c1.3-1 2.700-.5 4-.9 1.4-.5 2.900-.4 4.200 0 1.400.4 2.700 0 4 .9.9.8.6 2.4-.5 2.600-1.300.3-2.400-.3-3.700.1-1.300.3-2.700.3-4 0-1.400-.3-2.600.3-3.900-.1-1.100-.3-1.100-1.800-.1-2.600z" fill="#f4f9ff"/>' +
+      '<circle cx="31.2" cy="11.4" r="2.1" fill="#fff"/>' +
+    '</g>';
+
   var deco = document.getElementById("deco");
-  if (deco) deco.insertAdjacentHTML("beforeend", hat());
+  if (deco) deco.insertAdjacentHTML("beforeend", heroHat);
 
   // Маленькая шапка на логотипе (конь) — в меню и на телефоне
   ["logo", "logo-m"].forEach(function (id) {
@@ -65,6 +74,76 @@
     garland.innerHTML = html;
   }
   buildGarland();
+
+  /* ---------- Снег на карточках: у каждой свой сугроб ---------- */
+  // Случайные числа с «зерном»: у карточки форма своя, но не скачет при перерисовке
+  function rng(seed) {
+    return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  }
+
+  function capPath(w, R, rnd) {
+    var base = 12;                               // линия верха карточки внутри SVG
+    var top = [], bot = [], x, i;
+    var out = 6 + rnd() * 2, inn = 6 + rnd() * 2; // толщина снега на углах: снаружи и внутри
+    var endL = 180 + rnd() * 4, endR = 360 - rnd() * 4;
+
+    // точка на дуге угла: cx — центр скругления, r — радиус, a — угол в градусах
+    function arc(cx, r, a) {
+      var t = a * Math.PI / 180;
+      return [cx + r * Math.cos(t), base + R + r * Math.sin(t)];
+    }
+
+    // верх: левый угол, холмики по прямой части, правый угол
+    if (R) for (i = 0; i <= 5; i++) top.push(arc(R, R + out, endL + (270 - endL) * i / 5));
+    else top.push([0, base - out]);
+    for (x = R + 10 + rnd() * 14; x < w - R - 10; x += 18 + rnd() * 40) top.push([x, base - 5 - rnd() * 6]);
+    if (R) for (i = 0; i <= 5; i++) top.push(arc(w - R, R + out, 270 + (endR - 270) * i / 5));
+    else top.push([w, base - out]);
+
+    // низ (справа налево): тот же угол изнутри, потом неровный край с подтёками
+    var rin = Math.max(R - inn, 2);
+    if (R) for (i = 0; i <= 4; i++) bot.push(arc(w - R, rin, endR - (endR - 270) * i / 4));
+    else bot.push([w, base + inn]);
+    for (x = w - R - 12 - rnd() * 8; x > R + 12; x -= 12 + rnd() * 28) {
+      var drip = rnd() < 0.2 && x > 40 && x < w - 40 ? 9 + rnd() * 6 : 4 + rnd() * 3.5;
+      bot.push([x, base + drip]);
+    }
+    if (R) for (i = 0; i <= 4; i++) bot.push(arc(R, rin, 270 - (270 - endL) * i / 4));
+    else bot.push([0, base + inn]);
+
+    var pts = top.concat(bot), n = pts.length;
+    // плавная кривая через все точки (концы на углах получаются круглыми)
+    function mid(a, b) { return ((a[0] + b[0]) / 2).toFixed(1) + " " + ((a[1] + b[1]) / 2).toFixed(1); }
+    var d = "M" + mid(pts[n - 1], pts[0]);
+    for (i = 0; i < n; i++) d += "Q" + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1) + " " + mid(pts[i], pts[(i + 1) % n]);
+    return d + "Z";
+  }
+
+  var caps = Array.prototype.slice.call(document.querySelectorAll(".card, .feat, .step, footer"));
+  var seeds = caps.map(function () { return 1 + Math.floor(Math.random() * 100000); });
+  function drawCap(el, i) {
+    var w = el.offsetWidth;
+    if (!w) return;                              // блок скрыт: нарисуем, когда появится
+    var svg = el.querySelector(":scope > .x-cap");
+    if (!svg) {
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "x-cap");
+      svg.setAttribute("aria-hidden", "true");
+      svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+      el.appendChild(svg);
+    }
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", 42);
+    svg.firstChild.setAttribute("d", capPath(w, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, rng(seeds[i])));
+  }
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function (list) {
+      list.forEach(function (e) { drawCap(e.target, caps.indexOf(e.target)); });
+    });
+    caps.forEach(function (el) { ro.observe(el); });
+  } else {
+    caps.forEach(drawCap);
+  }
 
   /* ---------- Сугроб, ёлки и снеговик ---------- */
   var drift = document.createElement("div");
